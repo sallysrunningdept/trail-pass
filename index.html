@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TRAIL PASS - Self Check Timing System</title>
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d2018">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TRAIL PASS">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0d2018;--bg2:#123324;--card:#173d28;--card2:#1c4a30;--text:#eef5e9;--muted:#a9c0a5;--accent:#c6d428;--accent2:#9db51c;--red:#e5484d;--orange:#f5a524;--line:rgba(255,255,255,.14);--radius:16px}
+*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,var(--bg),#08170f);color:var(--text);min-height:100vh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+a{color:var(--accent)}a.btnLink{display:inline-block;cursor:pointer;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;background:var(--red);color:#fff;text-decoration:none}header{padding:18px 16px 8px;text-align:center}header h1{margin:0;font-size:30px;letter-spacing:.12em}header h1 span{color:var(--accent)}header p{margin:4px 0 0;color:var(--muted);font-size:13px}.topLogo{width:min(430px,90vw);height:auto;display:block;margin:0 auto}
+main{max-width:980px;margin:0 auto;padding:12px 14px 48px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}.card h2{margin:0 0 12px;font-size:19px}.card h3{margin:16px 0 8px;font-size:16px;color:var(--accent)}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1f14;color:var(--text);font-size:16px;margin:4px 0 10px}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #0b1f14 inset;-webkit-text-fill-color:var(--text);caret-color:var(--text)}textarea{min-height:90px;font-size:14px}
+label{font-size:13px;color:var(--muted)}button{cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;background:var(--accent);color:#142100}button:hover{background:var(--accent2)}button.secondary{background:var(--card2);color:var(--text);border:1px solid var(--line)}button.danger{background:var(--red);color:#fff}button.small{padding:7px 10px;font-size:13px;border-radius:8px}button:disabled{opacity:.5}
+.grid{display:grid;gap:10px}.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr 1fr}@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+.roleBtn{padding:26px 16px;font-size:20px;border-radius:18px;width:100%}.roleBtn.main{padding:42px 16px;font-size:27px;font-weight:800}.hidden{display:none!important}
+.err{background:#5b1618;border:1px solid var(--red);color:#ffd7d7;padding:10px 12px;border-radius:10px;margin:10px 0;white-space:pre-wrap}.ok{background:#24470f;border:1px solid var(--accent);color:#eef7c8;padding:10px 12px;border-radius:10px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;overflow-x:auto;display:block}th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;white-space:nowrap}th{color:var(--accent)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#33523d}.pill.dns{background:#555}.pill.dnf{background:var(--orange);color:#231a00}.pill.finished{background:var(--accent);color:#142100}.pill.sos{background:var(--red);color:#fff}
+.warnCell{background:rgba(229,72,77,.28)!important;color:#ffb3b5;font-weight:700}.sosCard{background:#4a1113;border:1px solid var(--red);border-radius:12px;padding:12px;margin:8px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button{flex:1;min-width:100px}.tabs button.active{background:var(--accent);color:#142100}.tabs button:not(.active){background:var(--card2);color:var(--text)}
+.map{height:380px;border-radius:12px;overflow:hidden;margin:10px 0;background:#ddd}.mapSmall{height:280px}
+.bigBtn{width:100%;padding:24px 14px;font-size:22px;border-radius:18px;margin:8px 0;line-height:1.35}.bigBtn small{display:block;font-size:14px;font-weight:400;opacity:.85}
+.runnerHead{text-align:center;padding:10px 0}.runnerHead .bib{font-size:44px;font-weight:800;color:var(--accent)}
+.listItem{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:rgba(255,255,255,.03)}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.flex>*{flex:0 1 auto}.spacer{flex:1!important}.muted{color:var(--muted);font-size:13px}.mono{font-family:ui-monospace,monospace}
+.topbar{display:flex;gap:8px;align-items:center;margin:8px 0}.topbar .spacer{flex:1}
+.timePick{display:flex;align-items:center;gap:6px}.timePick select{flex:1}.timePick span{font-weight:800;font-size:18px;padding-bottom:6px}
+.codeInput{display:flex;align-items:stretch;gap:0;margin:4px 0 10px}.codeInput .prefix{display:flex;align-items:center;padding:0 14px;background:var(--card2);border:1px solid var(--line);border-right:none;border-radius:10px 0 0 10px;font-weight:800;letter-spacing:.08em;color:var(--accent)}.codeInput input{margin:0;border-radius:0 10px 10px 0;font-size:20px;letter-spacing:.2em}
+.progressItem{padding:8px 10px;border-left:4px solid var(--line);margin:6px 0;background:rgba(255,255,255,.03)}.progressItem.done{border-color:var(--accent)}.progressItem.next{border-color:var(--orange);background:rgba(245,165,36,.12)}
+</style>
+</head>
+<body>
+<header><h1><img class="topLogo" src="/top.png" alt="TRAIL PASS"></h1><p>Self Check Timing System — 選手セルフチェック計測</p></header>
+<main>
+<div id="globalMsg"></div>
+
+<!-- HOME -->
+<section id="view-home">
+  <div class="card"><h2>ログイン方法を選んでください</h2>
+    <div class="grid">
+      <button class="roleBtn main" onclick="showView('runner-login')">🏃 選手</button>
+      <button class="roleBtn secondary" onclick="showView('org-login')">📋 主催者 / スタッフ</button>
+      <button class="roleBtn secondary" onclick="showView('staff-login')">🧭 スタッフ位置送信（スイーパー／マーシャル／救護）</button>
+    </div>
+    <p class="muted">選手：通過ボタンを押すだけ ／ 主催者：リザルト・DNS/DNF・SOS確認</p>
+  </div>
+  <p style="text-align:center;margin:18px 0 4px"><a href="#" onclick="goAdmin();return false" style="color:var(--muted);font-size:13px;text-decoration:underline">管理者ログイン</a></p>
+</section>
+
+<!-- ADMIN LOCK -->
+<section id="view-admin-lock" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="showView('home')">← 戻る</button><strong>管理者ログイン</strong></div>
+  <div class="card"><h2>管理者ログイン</h2>
+    <p class="muted">管理者専用です。パスワードを入力してください。</p>
+    <label>パスワード</label><input id="admin-master-pass" type="password" autocomplete="current-password" placeholder="パスワード" onkeydown="if(event.key==='Enter')adminUnlock()">
+    <button onclick="adminUnlock()">ログイン</button><div id="admin-lock-msg"></div>
+  </div>
+</section>
+
+<!-- ADMIN LOGIN / LIST -->
+<section id="view-admin-login" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="showView('home')">← 戻る</button><strong>管理者</strong><span class="spacer"></span><button class="secondary small" onclick="adminLock()">ログアウト</button></div>
+  <div class="card"><h2>新しいレースを作成</h2>
+    <label>大会名 *</label><input id="a-name" placeholder="例：第1回 ○○トレイル">
+    <div class="grid grid2"><div><label>開催日</label><input id="a-date" type="date"></div><div><label>スタート時刻（共通）</label><div class="timePick"><select id="a-start-h"></select><span>:</span><select id="a-start-m"></select></div></div></div>
+    <div><label>主催者パスコード（6桁・英数小文字）*</label><input id="a-orgpass" maxlength="6" autocapitalize="off" autocomplete="off" placeholder="例：org123" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]/g,'')"></div>
+    <button onclick="adminCreateRace()">レースを作成する</button><div id="a-create-msg"></div>
+  </div>
+  <div class="card"><h2>レース一覧（新しい順）</h2><button class="secondary small" onclick="adminLoadRaces()">再読み込み</button><div id="a-race-list"></div></div>
+</section>
+
+<!-- ADMIN MANAGE -->
+<section id="view-admin-manage" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="adminBackToList()">← レース一覧へ</button><strong id="am-title">管理</strong><span class="spacer"></span><span class="mono muted" id="am-code"></span><button class="secondary small" onclick="adminLock()">ログアウト</button></div>
+  <div id="am-msg"></div>
+  <div class="card"><h3>レース情報</h3>
+    <label>大会名 *</label><input id="am-name">
+    <div class="grid grid2"><div><label>開催日</label><input id="am-date" type="date"></div><div><label>スタート時刻（共通）</label><div class="timePick"><select id="am-start-h"></select><span>:</span><select id="am-start-m"></select></div></div></div>
+    <div><label>主催者パスコード（6桁・英数小文字）*</label><input id="am-orgpass" maxlength="6" autocapitalize="off" autocomplete="off" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]/g,'')"></div>
+    <button onclick="adminSaveRaceInfo()">レース情報を保存</button>
+  </div>
+  <div class="card" id="am-cp-card"><h3>チェックポイント</h3>
+    <label>ポイント名</label><input id="am-cp-name" placeholder="例：A1 ○○エイド">
+    <div class="grid grid3"><div><label>緯度 lat</label><input id="am-cp-lat" inputmode="decimal" placeholder="36.735"></div><div><label>経度 lng</label><input id="am-cp-lng" inputmode="decimal" placeholder="137.018"></div><div><label>制限時間（スタートから）</label><div class="flex"><input id="am-cp-cutoff-h" type="number" min="0" max="999" inputmode="numeric" placeholder="時間"><span>時間</span><input id="am-cp-cutoff-m" type="number" min="0" max="59" inputmode="numeric" placeholder="分"><span>分</span></div></div></div>
+    <p class="muted">※ 並び順の最後のポイントが、自動でゴールになります。</p>
+    <div class="flex"><button id="am-cp-add-btn" onclick="adminAddCheckpoint()">チェックポイントを追加</button><button class="secondary" onclick="adminFillCurrentLocation()">📍 現在地を取得して座標にセット</button><button class="secondary hidden" id="am-cp-edit-cancel" onclick="adminCancelEditCp()">修正をキャンセル</button></div>
+    <div id="am-cp-list"></div>
+  </div>
+  <div class="card" id="am-runner-card"><h3>選手登録</h3>
+    <div class="grid grid2"><div><label>ゼッケン *</label><input id="am-r-bib" placeholder="101"></div><div><label>氏名 *</label><input id="am-r-name" placeholder="山田 太郎"></div></div>
+    <div class="grid grid2"><div><label>性別</label><select id="am-r-gender"><option value="">未選択</option><option>男子</option><option>女子</option><option>その他</option></select></div><div><label>所属</label><input id="am-r-team"></div></div>
+    <div class="flex"><button id="am-r-add-btn" onclick="adminAddRunner()">選手を手動追加</button><button class="secondary hidden" id="am-r-edit-cancel" onclick="adminCancelEditRunner()">修正をキャンセル</button></div>
+    <h3>CSV一括登録</h3><p class="muted">列順： bib,name,gender,team（ヘッダー行は自動でスキップ）</p>
+    <textarea id="am-r-csv" placeholder="101,山田太郎,男子,チームA"></textarea>
+    <div class="flex"><input type="file" id="am-r-file" accept=".csv,text/csv,text/plain" style="flex:1"><button class="secondary" onclick="adminImportRunnersCsv()">CSVを取り込む</button></div>
+    <div id="am-r-list"></div>
+  </div>
+  <div class="card"><h3>スタッフ（スイーパー / マーシャル / 救護）</h3>
+    <div class="grid grid2"><div><label>役割</label><select id="am-s-role"><option value="sweeper">スイーパー</option><option value="marshal">マーシャル</option><option value="medical">救護</option></select></div><div><label>氏名</label><input id="am-s-name"></div><div><label>電話</label><input id="am-s-phone"></div><div><label>固有番号（英数小文字4文字）</label><input id="am-s-code" maxlength="4" autocapitalize="off" autocomplete="off" placeholder="例：sw01" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]/g,'')"></div></div>
+    <button onclick="adminAddStaff()">スタッフを追加</button>
+    <p class="muted">CSV列順： role,name,phone,code（role は sweeper / marshal / medical、code は英数小文字4文字）</p><textarea id="am-s-csv" placeholder="sweeper,佐藤一郎,090-0000-0000,sw01"></textarea>
+    <div class="flex"><input type="file" id="am-s-file" accept=".csv,text/csv,text/plain" style="flex:1"><button class="secondary" onclick="adminImportStaffCsv()">CSVを取り込む</button></div>
+    <div id="am-s-list"></div>
+  </div>
+  <div class="card"><h3>GPXコース</h3>
+    <input type="file" id="am-gpx-file" accept=".gpx,application/gpx+xml,text/xml"><button class="secondary" onclick="adminUploadGpx()">GPXを保存する</button>
+    <div id="am-gpx-info" class="muted"></div>
+  </div>
+  <div class="card"><h3>危険な操作</h3>
+    <div class="flex"><button class="danger" onclick="adminDeleteRace()">このレースを削除する</button></div>
+    <p class="muted">このレースを削除します。元に戻せません（関連データがある場合は、先にポイント・選手・記録の削除が必要です）。</p>
+  </div>
+</section>
+
+<!-- ORGANIZER LOGIN -->
+<section id="view-org-login" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="showView('home')">← 戻る</button><strong>主催者ログイン</strong></div>
+  <div class="card"><label>レース番号（数字6桁）</label><div class="codeInput"><span class="prefix">TP-</span><input id="o-code" inputmode="numeric" autocomplete="off" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+  <label>主催者パスコード（6桁・英数小文字）</label><input id="o-pass" type="password" maxlength="6" autocapitalize="off" autocomplete="off" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]/g,'')">
+  <button onclick="orgLogin()">ログイン</button><div id="o-login-msg"></div></div>
+</section>
+
+<!-- ORGANIZER MAIN -->
+<section id="view-org" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="logoutOrg()">← ログアウト</button><strong id="org-title">主催者</strong><span class="spacer"></span><button class="secondary small" onclick="orgRefreshAll()">↻ 更新</button></div>
+  <div id="org-sos-banner"></div><div id="org-msg"></div><div id="org-finish-bar"></div>
+  <div class="tabs">
+    <button data-tab="results" class="active" onclick="orgTab('results')">リザルト</button>
+    <button data-tab="runners" onclick="orgTab('runners')">選手リスト</button>
+    <button data-tab="map" onclick="orgTab('map')">地図</button>
+    <button data-tab="sos" onclick="orgTab('sos')">SOS</button>
+    <button data-tab="staff" onclick="orgTab('staff')">スタッフ</button>
+    <button data-tab="settings" onclick="orgTab('settings')">設定</button>
+  </div>
+  <div id="org-tab-results" class="card"><h2>リザルト</h2><div id="org-results"></div>
+    <h3>記録の修正（到着時刻）</h3>
+    <label>修正する記録</label><select id="org-edit-rec" onchange="orgEditRecChange()"></select>
+    <label>到着時刻</label><input type="datetime-local" id="org-edit-time" step="1">
+    <button onclick="orgEditRecord()">修正を保存</button>
+    <button class="danger" onclick="orgCancelRecord()">選択した記録を取り消す</button>
+    <p class="muted">取り消した記録はリザルトから外れますが、データは残り、下のリストからいつでも復活できます。ゴールの記録を取り消すと、その選手は未ゴールに戻ります。</p>
+    <h3>取り消し済みの記録</h3>
+    <div id="org-cancelled-list"></div>
+    <h3>記録の手動追加（救済処置）</h3>
+    <p class="muted">スマホの不具合・紛失などで記録が残らなかった選手について、通過が確実な場合に運営側で記録を追加します。</p>
+    <label>選手</label><select id="org-add-runner"></select>
+    <label>ポイント</label><select id="org-add-cp"></select>
+    <label>通過時刻</label><input type="datetime-local" id="org-add-time" step="1">
+    <button onclick="orgAddRecord()">記録を追加</button>
+  </div>
+  <div id="org-tab-runners" class="card hidden"><h2>選手リスト</h2><div id="org-runners"></div></div>
+  <div id="org-tab-map" class="card hidden"><h2>選手の現在地</h2><p class="muted">各選手の最新の通過記録の位置を表示します。自動更新（リアルタイム＋10秒ポーリング）</p><div id="org-map" class="map"></div><div id="org-map-list"></div></div>
+  <div id="org-tab-sos" class="card hidden"><h2>SOS一覧</h2><div id="org-sos"></div></div>
+  <div id="org-tab-staff" class="card hidden"><h2>スタッフ（スイーパー / マーシャル / 救護）</h2><div id="org-staff"></div></div>
+  <div id="org-tab-settings" class="card hidden"><div id="org-set-msg"></div><h2>SOS受信メール設定</h2><label>主催者メール</label><input id="org-email" type="email"><button onclick="orgSaveEmail()">メールアドレスを保存</button><p class="muted">※ MVPではSOSは主催者画面に表示されます。メール送信は次の段階で実装します。</p>
+    <h3>緊急電話番号登録</h3><label>緊急電話番号（選手のリタイヤ申請の発信先）</label><input id="org-phone" type="tel"><button onclick="orgSavePhone()">緊急電話番号を保存</button></div>
+</section>
+
+<!-- RUNNER LOGIN -->
+<section id="view-runner-login" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="showView('home')">← 戻る</button><strong>選手ログイン</strong></div>
+  <div class="card"><label>レース番号（数字6桁）</label><div class="codeInput"><span class="prefix">TP-</span><input id="r-code" inputmode="numeric" autocomplete="off" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+  <label>ゼッケン番号</label><input id="r-bib" inputmode="numeric" placeholder="例：101">
+  <button class="bigBtn" onclick="runnerLogin()">ログイン</button><div id="r-login-msg"></div></div>
+</section>
+
+<!-- RUNNER CONFIRM -->
+<section id="view-runner-confirm" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="runnerConfirmNo()">← 戻る</button><strong>本人確認</strong></div>
+  <div class="card" style="text-align:center">
+    <p class="muted" id="runner-confirm-race" style="margin-bottom:4px"></p>
+    <p style="margin:6px 0 0">あなたは</p>
+    <div id="runner-confirm-name" style="font-size:38px;font-weight:800;line-height:1.25;margin:6px 0"></div>
+    <p style="margin:0 0 4px">さんですか？</p>
+    <p class="muted" id="runner-confirm-bib"></p>
+    <button class="bigBtn" onclick="runnerConfirmYes()">はい、私です</button>
+    <button class="bigBtn secondary" onclick="runnerConfirmNo()">ちがいます</button>
+    <p class="muted">別の人の名前が表示されたら「ちがいます」を押して、ゼッケン番号を確認してください。</p>
+  </div>
+</section>
+
+<!-- RUNNER MAIN -->
+<section id="view-runner" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="logoutRunner()">← ログアウト</button><span class="spacer"></span><span class="muted" id="runner-race-name"></span></div>
+  <div id="runner-sos-banner"></div>
+  <div class="card">
+    <div class="runnerHead"><div class="bib" id="runner-bib"></div><div id="runner-name" style="font-size:20px;font-weight:700"></div></div>
+    <div id="runner-msg"></div>
+    <div id="runner-pending"></div>
+    <div id="runner-main-btn"></div>
+    <div id="runner-remain"></div>
+    <button class="bigBtn danger" id="runner-sos-btn" style="touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">🆘 SOS<small id="runner-sos-label">緊急時のみ：5秒長押しで送信</small></button>
+    <div id="runner-sos-cancel"></div>
+    <button class="bigBtn secondary" id="runner-location-btn" onclick="runnerShowLocation()">📍 現在地<small>コースマップで自分の位置を確認</small></button>
+    <div id="runner-retire-wrap"><a id="runner-retire-link" class="btnLink" style="margin-top:4px" href="#" onclick="return runnerRetireTap(event)">リタイヤ申請（電話）</a>
+    <p class="muted">電話で主催者にリタイヤを連絡します</p></div>
+    <div id="runner-map-wrap" class="hidden"><div id="runner-map" class="map mapSmall"></div></div>
+    <div id="runner-last-result"></div>
+    <div id="runner-progress-wrap"><h3>通過状況</h3><div id="runner-progress"></div></div>
+    <div id="runner-results-wrap" class="hidden"><h3>リザルト</h3><div id="runner-results"></div></div>
+  </div>
+</section>
+<!-- STAFF LOGIN -->
+<section id="view-staff-login" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="showView('home')">← 戻る</button><strong>スタッフログイン</strong></div>
+  <div class="card"><label>レース番号（数字6桁）</label><div class="codeInput"><span class="prefix">TP-</span><input id="st-code" inputmode="numeric" autocomplete="off" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+  <label>固有番号（英数小文字4文字）</label><input id="st-pass" maxlength="4" autocapitalize="off" autocomplete="off" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9]/g,'')">
+  <button class="bigBtn" onclick="staffLogin()">スタッフとしてログイン</button><div id="st-login-msg"></div></div>
+</section>
+
+<!-- STAFF MAIN -->
+<section id="view-staff" class="hidden">
+  <div class="topbar"><button class="secondary small" onclick="logoutStaff()">← ログアウト</button><span class="spacer"></span><span class="muted" id="staff-race-name"></span></div>
+  <div class="card">
+    <div class="runnerHead"><div id="staff-role-name" style="font-size:22px;font-weight:700"></div></div>
+    <div id="staff-msg"></div>
+    <button class="bigBtn" onclick="staffSendLocation(false)">📍 現在地を送信<small>主催者の地図に表示されます</small></button>
+    <p id="staff-loc-status" class="muted">最終送信：—</p>
+    <label><input type="checkbox" id="staff-auto" style="width:auto" onchange="staffToggleAuto()"> 自動送信（5分間隔）</label>
+    <p id="staff-auto-status" class="muted">自動送信：OFF</p>
+    <label><input type="checkbox" id="staff-wake" style="width:auto" onchange="staffToggleWake()"> 画面スリープ防止（Wake Lock）</label>
+    <p id="staff-wake-status" class="muted">画面スリープ防止：OFF</p>
+  </div>
+</section>
+</main>
+<footer style="text-align:center;color:var(--muted);font-size:12px;padding:16px">TRAIL PASS MVP — 時刻はサーバー時刻で記録されます<br>© 2026 SALLYS RUNNING DEPT. All rights reserved.</footer>
+<script>
+const SUPABASE_URL='https://slgaaouigvygjdtdfduy.supabase.co';
+const SUPABASE_KEY='sb_publishable_6TfbDwAlaSKZVU-E7vwkMw_cN3DeATZ';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(el,txt,ok){el.innerHTML=txt?('<div class="'+(ok?'ok':'err')+'">'+esc(txt)+'</div>'):''}
+function fmtTime(iso){if(!iso)return'-';const d=new Date(iso);return d.toLocaleTimeString('ja-JP',{hour12:false})}
+function fmtDateTime(iso){if(!iso)return'-';const d=new Date(iso);return d.toLocaleString('ja-JP')}
+function raceDateTime(dateStr,timeStr){if(!dateStr||!timeStr)return null;const d=new Date(dateStr+'T'+String(timeStr).slice(0,5)+':00');return isNaN(d)?null:d}
+function raceStartDt(race){return race?raceDateTime(race.race_date,race.start_time):null}
+function cpDeadlineDt(race,cp){if(!race||!cp||cp.cutoff_minutes==null)return null;const s=raceStartDt(race);if(!s)return null;return new Date(s.getTime()+cp.cutoff_minutes*60000)}
+function fmtMDhm(d){return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function fmtCutoffDur(mins){if(mins==null)return '';const h=Math.floor(mins/60),m=mins%60;if(h===0)return 'スタートから'+m+'分';return 'スタートから'+h+'時間'+(m?m+'分':'')}
+function cutoffLabel(race,cp){if(!cp||cp.cutoff_minutes==null)return '';const dl=cpDeadlineDt(race,cp);const s=raceStartDt(race);const hm=dl?String(dl.getHours()).padStart(2,'0')+':'+String(dl.getMinutes()).padStart(2,'0'):'';const sameDay=dl&&s&&dl.getFullYear()===s.getFullYear()&&dl.getMonth()===s.getMonth()&&dl.getDate()===s.getDate();return fmtCutoffDur(cp.cutoff_minutes)+(dl?'（'+(sameDay?hm:fmtMDhm(dl))+'まで）':'')}
+function cutoffInputsVal(){const hv=$('am-cp-cutoff-h').value.trim(),mv=$('am-cp-cutoff-m').value.trim();if(hv===''&&mv==='')return null;const h=parseInt(hv,10),m=parseInt(mv,10);const tot=(isNaN(h)?0:h)*60+(isNaN(m)?0:m);return tot>0?tot:null}
+function setCutoffInputs(mins){if(mins==null){$('am-cp-cutoff-h').value='';$('am-cp-cutoff-m').value=''}else{$('am-cp-cutoff-h').value=Math.floor(mins/60);$('am-cp-cutoff-m').value=mins%60}}
+function validateRecordTime(race,cp,iso){const t=new Date(iso);if(isNaN(t))return '時刻が不正です';const s=raceStartDt(race);if(s&&t<s)return 'スタート時刻（'+fmtMDhm(s)+'）より前の時刻は登録できません';const dl=cp?cpDeadlineDt(race,cp):null;if(dl&&t>dl)return '制限時間（'+fmtMDhm(dl)+'まで）を過ぎた時刻は登録できません';return null}
+function fmtElapsed(ms){if(ms==null||isNaN(ms))return '-';const neg=ms<0;const s=Math.floor(Math.abs(ms)/1000);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;return (neg?'-':'')+h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+function toLocalInputValue(iso){const d=new Date(iso);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+const ADMIN_MASTER_HASH='a9118ca1b545c91c081078f719f6286f3d82375e357f7cc0630a722ffa83ac45';
+function isAdminUnlocked(){return sessionStorage.getItem('tp_admin_unlocked')==='1'}
+function goAdmin(){showView(isAdminUnlocked()?'admin-login':'admin-lock')}
+async function adminUnlock(){const input=$('admin-master-pass');const now=Date.now();const lockUntil=parseInt(localStorage.getItem('tp_admin_lock_until')||'0',10);if(lockUntil>now){const min=Math.ceil((lockUntil-now)/60000);return msg($('admin-lock-msg'),'試行回数の上限に達しました。あと約'+min+'分お待ちください')}const val=input.value;if(!val)return msg($('admin-lock-msg'),'パスワードを入力してください');try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(val));const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');if(hex===ADMIN_MASTER_HASH){localStorage.removeItem('tp_admin_fails');localStorage.removeItem('tp_admin_lock_until');sessionStorage.setItem('tp_admin_unlocked','1');input.value='';msg($('admin-lock-msg'),'');showView('admin-login');}else{const fails=parseInt(localStorage.getItem('tp_admin_fails')||'0',10)+1;input.value='';input.focus();if(fails>=5){localStorage.setItem('tp_admin_lock_until',String(now+10*60*1000));localStorage.setItem('tp_admin_fails','0');msg($('admin-lock-msg'),'5回間違えたため、10分間ロックしました')}else{localStorage.setItem('tp_admin_fails',String(fails));msg($('admin-lock-msg'),'パスワードが違います（あと'+(5-fails)+'回で10分間ロックされます）')}}}catch(e){msg($('admin-lock-msg'),'確認中にエラーが発生しました: '+e.message)}}
+function adminLock(){sessionStorage.removeItem('tp_admin_unlocked');adminRace=null;showView('home')}
+function buildTimeSelects(){['a-start','am-start'].forEach(p=>{const hs=$(p+'-h'),ms=$(p+'-m');if(!hs||!ms)return;hs.innerHTML='<option value="">--</option>'+Array.from({length:24},(_,i)=>'<option value="'+String(i).padStart(2,'0')+'">'+String(i).padStart(2,'0')+'</option>').join('');ms.innerHTML=Array.from({length:60},(_,i)=>'<option value="'+String(i).padStart(2,'0')+'">'+String(i).padStart(2,'0')+'</option>').join('')})}
+function timeSelectVal(hId,mId){const h=$(hId).value;if(!h)return null;return h+':'+($(mId).value||'00')}
+function showView(v){if((v==='admin-login'||v==='admin-manage')&&!isAdminUnlocked())v='admin-lock';['home','admin-lock','admin-login','admin-manage','org-login','org','runner-login','runner-confirm','runner','staff-login','staff'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));window.scrollTo(0,0);if(v==='admin-login')adminLoadRaces();if(v==='runner-login'){try{const ll=JSON.parse(localStorage.getItem('tp_last_login')||'null');if(ll){if(!$('r-code').value&&ll.code)$('r-code').value=ll.code;if(!$('r-bib').value&&ll.bib)$('r-bib').value=ll.bib}}catch(e){}}}
+function haversine(lat1,lon1,lat2,lon2){if([lat1,lon1,lat2,lon2].some(v=>v==null||isNaN(v)))return null;const R=6371000,toRad=d=>d*Math.PI/180;const dLat=toRad(lat2-lat1),dLon=toRad(lon2-lon1);const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(a)))}
+function parseGpxPoints(text){if(!text)return[];try{const doc=new DOMParser().parseFromString(text,'text/xml');let pts=[...doc.getElementsByTagName('trkpt')];if(!pts.length)pts=[...doc.querySelectorAll('*')].filter(e=>e.localName==='trkpt');return pts.map(p=>[parseFloat(p.getAttribute('lat')),parseFloat(p.getAttribute('lon'))]).filter(p=>!isNaN(p[0])&&!isNaN(p[1]))}catch(e){return[]}}
+let cpDistCache={key:null,map:{},total:null};
+let trackCache={key:null,pts:[],cum:[],total:null};
+function rawDist(lat1,lon1,lat2,lon2){const R=6371000,toRad=d=>d*Math.PI/180;const dLat=toRad(lat2-lat1),dLon=toRad(lon2-lon1);const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(a))}
+function getTrack(){if(!runRace)return trackCache;const key=runRace.id+'_'+(runRace.gpx_text?runRace.gpx_text.length:0);if(trackCache.key===key)return trackCache;const pts=parseGpxPoints(runRace.gpx_text);const cum=[0];for(let i=1;i<pts.length;i++){cum.push(cum[i-1]+rawDist(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]))}trackCache={key,pts,cum,total:pts.length>=2?cum[cum.length-1]:null};return trackCache}
+function computeCpDistances(){if(!runRace||!runCps.length)return{};const key=runRace.id+'_'+(runRace.gpx_text?runRace.gpx_text.length:0);if(cpDistCache.key===key)return cpDistCache.map;const tr=getTrack();const pts=tr.pts,cum=tr.cum;const map={};let total=tr.total;
+ if(pts.length>=2){let prevIdx=0,prevCum=0;const sorted=[...runCps].sort((a,b)=>(a.order_index||0)-(b.order_index||0));
+ for(const c of sorted){if(c.lat==null||c.lng==null)continue;let best=prevIdx,bd=Infinity;for(let i=prevIdx;i<pts.length;i++){const d=rawDist(c.lat,c.lng,pts[i][0],pts[i][1]);if(d<bd){bd=d;best=i}}
+  if(bd!=null&&bd<=300){map[c.id]={fromStart:cum[best],segment:cum[best]-prevCum,off:bd,idx:best};prevIdx=best;prevCum=cum[best]}}}
+ cpDistCache={key,map,total};return map}
+function fmtDist(m){if(m==null||isNaN(m))return'';if(m<1000)return (Math.round(m/10)*10)+'m';return (m/1000).toFixed(2)+'km'}
+function getGeo(timeout){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('この端末では位置情報が使えません'));navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy}),e=>rej(e),{enableHighAccuracy:true,timeout:timeout||10000,maximumAge:0})})}
+function parseCsv(text){return text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(',').map(c=>c.trim().replace(/^"|"$/g,'')))}
+function isHeader(row){return row&&row.some(c=>/^(bib|name|gender|team|role|phone|ゼッケン|氏名)/i.test(c))}
+async function readFileText(input){const f=input.files&&input.files[0];if(!f)return null;return await f.text()}
+
+/* ============ ADMIN ============ */
+let adminRace=null,adminCps=[],adminRunners=[],adminStaff=[];
+function genRaceCode(){let s='';for(let i=0;i<6;i++)s+=Math.floor(Math.random()*10);return 'TP-'+s}
+async function adminCreateRace(){if(!isAdminUnlocked()){showView('admin-lock');return}const name=$('a-name').value.trim();if(!name)return msg($('a-create-msg'),'大会名を入力してください');if(!/^[a-z0-9]{6}$/.test($('a-orgpass').value.trim()))return msg($('a-create-msg'),'主催者パスコードは英数小文字6桁で入力してください');
+ const row={race_code:genRaceCode(),name,race_date:$('a-date').value||null,start_time:timeSelectVal('a-start-h','a-start-m'),organizer_email:null,organizer_passcode:$('a-orgpass').value.trim(),admin_passcode:null};
+ const {data,error}=await sb.from('tp_races').insert(row).select().single();if(error)return msg($('a-create-msg'),'作成エラー: '+error.message);
+ msg($('a-create-msg'),'作成しました。レース番号: '+data.race_code+'（主催者・選手への案内に必要です）',true);adminLoadRaces();}
+async function adminLoadRaces(){const el=$('a-race-list');el.innerHTML='読み込み中…';const {data,error}=await sb.from('tp_races').select('*').order('created_at',{ascending:false});if(error){el.innerHTML='<div class="err">'+esc(error.message)+'</div>';return}
+ if(!data.length){el.innerHTML='<p class="muted">レースはまだありません。</p>';return}
+ el.innerHTML=data.map(r=>'<div class="listItem"><strong>'+esc(r.name)+'</strong> <span class="mono" style="color:var(--accent)">'+esc(r.race_code)+'</span><br><span class="muted">'+esc(r.race_date||'')+' '+esc(r.start_time||'')+'</span><div class="flex" style="margin-top:8px"><button class="small" onclick="adminOpenRace(\''+r.id+'\')">管理する</button></div></div>').join('');}
+async function adminOpenRace(id){if(!isAdminUnlocked()){showView('admin-lock');return}const {data,error}=await sb.from('tp_races').select('*').eq('id',id).single();if(error)return alert('エラー: '+error.message);adminRace=data;showView('admin-manage');$('am-title').textContent=data.name;$('am-code').textContent=data.race_code;
+ $('am-name').value=data.name||'';$('am-date').value=data.race_date||'';$('am-orgpass').value=data.organizer_passcode||'';const st=String(data.start_time||'').split(':');$('am-start-h').value=st[0]||'';$('am-start-m').value=st[1]||'00';
+ await adminReloadAll();}
+function adminBackToList(){adminRace=null;showView('admin-login')}
+async function adminReloadAll(){if(!adminRace)return;const rid=adminRace.id;
+ const [cp,r,s]=await Promise.all([sb.from('tp_checkpoints').select('*').eq('race_id',rid).order('order_index'),sb.from('tp_runners').select('*').eq('race_id',rid).order('bib'),sb.from('tp_staff').select('*').eq('race_id',rid).order('created_at')]);
+ adminCps=cp.data||[];adminRunners=r.data||[];adminStaff=s.data||[];adminRenderManage();}
+async function adminSaveRaceInfo(){const name=$('am-name').value.trim();if(!name)return msg($('am-msg'),'大会名を入力してください');const pass=$('am-orgpass').value.trim().toLowerCase();if(!/^[a-z0-9]{6}$/.test(pass))return msg($('am-msg'),'主催者パスコードは英数小文字6桁で入力してください');
+ const upd={name,race_date:$('am-date').value||null,start_time:timeSelectVal('am-start-h','am-start-m'),organizer_passcode:pass};
+ const {error}=await sb.from('tp_races').update(upd).eq('id',adminRace.id);if(error)return msg($('am-msg'),'保存エラー: '+error.message);
+ Object.assign(adminRace,upd);$('am-title').textContent=name;msg($('am-msg'),'レース情報を保存しました',true)}
+async function adminNormalizeCps(){const sorted=[...adminCps].sort((a,b)=>(a.order_index||0)-(b.order_index||0));let changed=false;
+ for(let i=0;i<sorted.length;i++){const c=sorted[i];const wantOrder=i+1;const wantGoal=(i===sorted.length-1);if(c.order_index!==wantOrder||!!c.is_goal!==wantGoal){const {error}=await sb.from('tp_checkpoints').update({order_index:wantOrder,is_goal:wantGoal}).eq('id',c.id);if(!error)changed=true}}
+ if(changed)await adminReloadAll()}
+async function adminMoveCp(id,dir){const sorted=[...adminCps].sort((a,b)=>(a.order_index||0)-(b.order_index||0));const i=sorted.findIndex(c=>c.id===id);const j=i+dir;if(i<0||j<0||j>=sorted.length)return;const a=sorted[i],b=sorted[j];
+ await sb.from('tp_checkpoints').update({order_index:b.order_index}).eq('id',a.id);await sb.from('tp_checkpoints').update({order_index:a.order_index}).eq('id',b.id);
+ await adminReloadAll();await adminNormalizeCps();msg($('am-msg'),'並び替えました',true)}
+function adminRenderManage(){
+ $('am-cp-list').innerHTML=adminCps.length?adminCps.map((c,idx)=>'<div class="listItem flex"><span><strong>'+c.order_index+'. '+esc(c.name)+'</strong>'+(c.is_goal?' <span class="pill finished">ゴール</span>':'')+'<br><span class="muted">'+esc(c.lat==null?'座標なし':c.lat+', '+c.lng)+(c.cutoff_minutes!=null?' / 制限 '+esc(cutoffLabel(adminRace,c)):'')+'</span></span><span class="spacer"></span>'+(idx>0?'<button class="small secondary" onclick="adminMoveCp(\''+c.id+'\',-1)">↑</button>':'')+(idx<adminCps.length-1?'<button class="small secondary" onclick="adminMoveCp(\''+c.id+'\',1)">↓</button>':'')+'<button class="small secondary" onclick="adminEditCp(\''+c.id+'\')">修正</button><button class="small danger" onclick="adminDel(\'tp_checkpoints\',\''+c.id+'\')">削除</button></div>').join(''):'<p class="muted">チェックポイントはまだありません。</p>';
+ $('am-r-list').innerHTML='<p class="muted">登録選手: '+adminRunners.length+'名</p>'+adminRunners.map(r=>'<div class="listItem flex"><span><strong>'+esc(r.bib)+'</strong> '+esc(r.name)+' <span class="muted">'+esc(r.gender||'')+' '+esc(r.team||'')+' / '+esc(r.status)+'</span></span><span class="spacer"></span><button class="small secondary" onclick="adminEditRunner(\''+r.id+'\')">修正</button><button class="small danger" onclick="adminDel(\'tp_runners\',\''+r.id+'\')">削除</button></div>').join('');
+ $('am-s-list').innerHTML=adminStaff.map(s=>'<div class="listItem flex"><span>'+(STAFF_ROLE[s.role]||s.role)+'：'+esc(staffDispName(s))+' <span class="muted">'+esc(s.phone||'')+'</span>'+(s.code?' <span class="muted">固有番号：</span><span class="mono">'+esc(s.code)+'</span>':'')+'</span><span class="spacer"></span><button class="small danger" onclick="adminDel(\'tp_staff\',\''+s.id+'\')">削除</button></div>').join('')||'<p class="muted">スタッフはまだいません。</p>';
+ const pts=parseGpxPoints(adminRace.gpx_text);$('am-gpx-info').textContent=adminRace.gpx_text?('保存済みGPX: '+adminRace.gpx_text.length+'文字 / トラックポイント '+pts.length+'点'):'GPXは未登録です。';}
+async function adminDel(table,id){if(!confirm('削除しますか？'))return;const {error}=await sb.from(table).delete().eq('id',id);if(error)return msg($('am-msg'),'削除エラー: '+error.message);msg($('am-msg'),'削除しました',true);if(table==='tp_races'){adminBackToList()}else if(table==='tp_checkpoints'){if(id===adminEditCpId)adminCancelEditCp();await adminReloadAll();await adminNormalizeCps()}else{if(table==='tp_runners'&&id===adminEditRunnerId)adminCancelEditRunner();adminReloadAll()}}
+let adminEditCpId=null;
+function adminEditCp(id){const c=adminCps.find(x=>x.id===id);if(!c)return;adminEditCpId=id;
+ $('am-cp-name').value=c.name||'';$('am-cp-lat').value=c.lat==null?'':c.lat;$('am-cp-lng').value=c.lng==null?'':c.lng;setCutoffInputs(c.cutoff_minutes);
+ $('am-cp-add-btn').textContent='修正を保存（上書き）';$('am-cp-edit-cancel').classList.remove('hidden');
+ msg($('am-msg'),'「'+c.name+'」を修正中です。内容を書き換えて「修正を保存（上書き）」を押してください',true);$('am-cp-card').scrollIntoView({behavior:'smooth',block:'start'});$('am-cp-name').focus({preventScroll:true})}
+function adminCancelEditCp(){adminEditCpId=null;$('am-cp-name').value='';$('am-cp-lat').value='';$('am-cp-lng').value='';setCutoffInputs(null);const b=$('am-cp-add-btn');if(b)b.textContent='チェックポイントを追加';const cb=$('am-cp-edit-cancel');if(cb)cb.classList.add('hidden')}
+async function adminAddCheckpoint(){const name=$('am-cp-name').value.trim();if(!name)return msg($('am-msg'),'ポイント名を入力してください');const lat=$('am-cp-lat').value.trim(),lng=$('am-cp-lng').value.trim();
+ const vals={name,lat:lat?parseFloat(lat):null,lng:lng?parseFloat(lng):null,cutoff_minutes:cutoffInputsVal()};
+ if(adminEditCpId){const {error}=await sb.from('tp_checkpoints').update(vals).eq('id',adminEditCpId);if(error)return msg($('am-msg'),error.message);adminCancelEditCp();msg($('am-msg'),'チェックポイントを修正しました',true);await adminReloadAll();return}
+ const next=adminCps.length?Math.max(...adminCps.map(c=>c.order_index||0))+1:1;
+ const {error}=await sb.from('tp_checkpoints').insert({race_id:adminRace.id,category_id:null,order_index:next,is_goal:false,...vals});if(error)return msg($('am-msg'),error.message);$('am-cp-name').value='';$('am-cp-lat').value='';$('am-cp-lng').value='';await adminReloadAll();await adminNormalizeCps()}
+async function adminFillCurrentLocation(){try{const p=await getGeo(10000);$('am-cp-lat').value=p.lat.toFixed(6);$('am-cp-lng').value=p.lng.toFixed(6);msg($('am-msg'),'現在地をセットしました（精度 約'+Math.round(p.accuracy||0)+'m）',true)}catch(e){msg($('am-msg'),'位置情報を取得できませんでした')}}
+let adminEditRunnerId=null;
+function adminEditRunner(id){const r=adminRunners.find(x=>x.id===id);if(!r)return;adminEditRunnerId=id;
+ $('am-r-bib').value=r.bib||'';$('am-r-name').value=r.name||'';$('am-r-gender').value=r.gender||'';$('am-r-team').value=r.team||'';
+ $('am-r-add-btn').textContent='修正を保存（上書き）';$('am-r-edit-cancel').classList.remove('hidden');
+ msg($('am-msg'),'ゼッケン '+r.bib+' '+r.name+' さんを修正中です。内容を書き換えて「修正を保存（上書き）」を押してください',true);$('am-runner-card').scrollIntoView({behavior:'smooth',block:'start'});$('am-r-bib').focus({preventScroll:true})}
+function adminCancelEditRunner(){adminEditRunnerId=null;$('am-r-bib').value='';$('am-r-name').value='';$('am-r-gender').value='';$('am-r-team').value='';const b=$('am-r-add-btn');if(b)b.textContent='選手を手動追加';const cb=$('am-r-edit-cancel');if(cb)cb.classList.add('hidden')}
+async function adminAddRunner(){const bib=$('am-r-bib').value.trim(),name=$('am-r-name').value.trim();if(!bib||!name)return msg($('am-msg'),'ゼッケンと氏名を入力してください');
+ const vals={bib,name,gender:$('am-r-gender').value||null,team:$('am-r-team').value.trim()||null};
+ if(adminEditRunnerId){if(adminRunners.some(r=>r.id!==adminEditRunnerId&&String(r.bib)===bib))return msg($('am-msg'),'ゼッケン '+bib+' は既に登録されています');
+  const {error}=await sb.from('tp_runners').update(vals).eq('id',adminEditRunnerId);if(error)return msg($('am-msg'),/duplicate|unique/i.test(error.message)?'ゼッケン '+bib+' は既に登録されています':'修正エラー: '+error.message);
+  adminCancelEditRunner();msg($('am-msg'),'選手を修正しました',true);adminReloadAll();return}
+ if(adminRunners.some(r=>String(r.bib)===bib))return msg($('am-msg'),'ゼッケン '+bib+' は既に登録されています');const {error}=await sb.from('tp_runners').insert({race_id:adminRace.id,category_id:null,...vals});if(error)return msg($('am-msg'),/duplicate|unique/i.test(error.message)?'ゼッケン '+bib+' は既に登録されています':'登録エラー: '+error.message);$('am-r-bib').value='';$('am-r-name').value='';$('am-r-team').value='';adminReloadAll()}
+async function adminImportRunnersCsv(){let text=$('am-r-csv').value;const ft=await readFileText($('am-r-file'));if(ft)text=ft;if(!text.trim())return msg($('am-msg'),'CSVを貼り付けるかファイルを選んでください');let rows=parseCsv(text);if(rows.length&&isHeader(rows[0]))rows=rows.slice(1);
+ const allRows=rows.map(r=>({race_id:adminRace.id,bib:r[0],name:r[1],gender:r[2]||null,team:r[3]||null,category_id:null})).filter(r=>r.bib&&r.name);
+ const seen=new Set(adminRunners.map(r=>String(r.bib)));const payload=[];let dupCount=0;allRows.forEach(r=>{if(seen.has(String(r.bib))){dupCount++}else{seen.add(String(r.bib));payload.push(r)}});
+ if(!payload.length)return msg($('am-msg'),dupCount?('全て重複のため取り込めませんでした（重複 '+dupCount+' 件）'):'取り込める行がありません');const {error}=await sb.from('tp_runners').insert(payload);if(error)return msg($('am-msg'),'CSV取込エラー: '+error.message);msg($('am-msg'),payload.length+'名を取り込みました'+(dupCount?'（重複 '+dupCount+' 件をスキップ）':''),true);adminReloadAll()}
+async function adminAddStaff(){const name=$('am-s-name').value.trim();if(!name)return msg($('am-msg'),'スタッフ氏名を入力してください');const code=$('am-s-code').value.trim().toLowerCase();if(!/^[a-z0-9]{4}$/.test(code))return msg($('am-msg'),'固有番号は英数小文字4文字で入力してください');if(adminStaff.some(x=>x.code===code))return msg($('am-msg'),'その固有番号は既に使われています');const {error}=await sb.from('tp_staff').insert({race_id:adminRace.id,role:$('am-s-role').value,name,phone:$('am-s-phone').value.trim()||null,code});if(error)return msg($('am-msg'),error.message);$('am-s-name').value='';$('am-s-code').value='';adminReloadAll()}
+async function adminImportStaffCsv(){let text=$('am-s-csv').value;const ft=await readFileText($('am-s-file'));if(ft)text=ft;if(!text.trim())return msg($('am-msg'),'CSVを貼り付けるかファイルを選んでください');let rows=parseCsv(text);if(rows.length&&isHeader(rows[0]))rows=rows.slice(1);
+ const payload=rows.map(r=>({race_id:adminRace.id,role:(r[0]==='marshal'?'marshal':(r[0]==='medical'?'medical':'sweeper')),name:r[1],phone:r[2]||null,code:(()=>{const c=String(r[3]||'').trim().toLowerCase();return /^[a-z0-9]{4}$/.test(c)?c:null})()})).filter(r=>r.name);if(!payload.length)return msg($('am-msg'),'取り込める行がありません');const {error}=await sb.from('tp_staff').insert(payload);if(error)return msg($('am-msg'),error.message);msg($('am-msg'),payload.length+'名を取り込みました',true);adminReloadAll()}
+async function adminUploadGpx(){const text=await readFileText($('am-gpx-file'));if(!text)return msg($('am-msg'),'GPXファイルを選んでください');const {error}=await sb.from('tp_races').update({gpx_text:text}).eq('id',adminRace.id);if(error)return msg($('am-msg'),error.message);adminRace.gpx_text=text;msg($('am-msg'),'GPXを保存しました（'+text.length+'文字 / '+parseGpxPoints(text).length+'点）',true);adminRenderManage()}
+async function adminDeleteRace(){if(!confirm('このレースと関連データを削除します。本当によろしいですか？'))return;const {error}=await sb.from('tp_races').delete().eq('id',adminRace.id);if(error)return msg($('am-msg'),'削除エラー（関連データがある場合は先に削除が必要なことがあります）: '+error.message);alert('レースを削除しました');adminRace=null;showView('admin-login')}
+/* ============ ORGANIZER ============ */
+let orgRace=null,orgCps=[],orgRunners=[],orgRecords=[],orgCancelledRecords=[],orgStaff=[],orgSos=[],orgMap=null,orgChannel=null,orgPoll=null,orgSosPoll=null,orgGenderFilter='all';
+async function orgLogin(){const code='TP-'+$('o-code').value.replace(/[^0-9]/g,''),pass=$('o-pass').value.trim().toLowerCase();if(!code||!pass)return msg($('o-login-msg'),'レース番号とパスコードを入力してください');
+ const {data,error}=await sb.from('tp_races').select('*').eq('race_code',code).single();if(error||!data)return msg($('o-login-msg'),'レースが見つかりません');if(data.organizer_passcode!==pass)return msg($('o-login-msg'),'主催者パスコードが違います');
+ orgRace=data;showView('org');$('org-title').textContent=data.name;$('org-email').value=data.organizer_email||'';$('org-phone').value=data.emergency_phone||'';await orgRefreshAll();orgSubscribe();}
+function logoutOrg(){if(orgChannel)sb.removeChannel(orgChannel);if(orgPoll)clearInterval(orgPoll);if(orgSosPoll)clearInterval(orgSosPoll);orgRace=null;showView('home')}
+function orgTab(t){document.querySelectorAll('#view-org .tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));['results','runners','map','sos','staff','settings'].forEach(x=>$('org-tab-'+x).classList.toggle('hidden',x!==t));if(t==='map')setTimeout(()=>{orgRenderMap();orgMapSig=orgMapSignature()},100)}
+function recIsOvertime(race,cp,rec){if(!race||!cp||!rec)return false;const dl=cpDeadlineDt(race,cp);return !!(dl&&new Date(rec.recorded_at)>dl)}
+let lastStartEnsure=0;
+async function ensureStartRecords(race,runnersList){if(!race||!runnersList)return;const sd=raceStartDt(race);if(!sd||new Date()<sd)return;if(Date.now()-lastStartEnsure<60000)return;const targets=runnersList.filter(r=>r.status!=='dns'&&!r.started_at);if(!targets.length)return;lastStartEnsure=Date.now();const iso=sd.toISOString();try{await sb.from('tp_runners').update({started_at:iso}).eq('race_id',race.id).is('started_at',null).neq('status','dns')}catch(e){}targets.forEach(r=>{r.started_at=iso})}
+async function orgRefreshAll(){if(!orgRace)return;const rid=orgRace.id;
+ const [cp,r,rec,s,so,rq]=await Promise.all([sb.from('tp_checkpoints').select('*').eq('race_id',rid).order('order_index'),sb.from('tp_runners').select('*').eq('race_id',rid).order('bib'),sb.from('tp_records').select('*').eq('race_id',rid).order('recorded_at'),sb.from('tp_staff').select('*').eq('race_id',rid),sb.from('tp_sos').select('*').eq('race_id',rid).order('sent_at',{ascending:false}),sb.from('tp_races').select('*').eq('id',rid).single()]);
+ if(rq.data)orgRace=rq.data;
+ orgCps=cp.data||[];orgRunners=r.data||[];const allRecs=rec.data||[];orgRecords=allRecs.filter(x=>!x.cancelled_at);orgCancelledRecords=allRecs.filter(x=>x.cancelled_at);orgStaff=s.data||[];orgSos=so.data||[];await ensureStartRecords(orgRace,orgRunners);orgRenderAll();}
+function orgSubscribe(){if(orgChannel)sb.removeChannel(orgChannel);orgChannel=sb.channel('org-'+orgRace.id).on('postgres_changes',{event:'*',schema:'public',table:'tp_records',filter:'race_id=eq.'+orgRace.id},()=>orgRefreshAll()).on('postgres_changes',{event:'*',schema:'public',table:'tp_runners',filter:'race_id=eq.'+orgRace.id},()=>orgRefreshAll()).on('postgres_changes',{event:'*',schema:'public',table:'tp_sos',filter:'race_id=eq.'+orgRace.id},()=>orgRefreshAll()).on('postgres_changes',{event:'*',schema:'public',table:'tp_staff',filter:'race_id=eq.'+orgRace.id},()=>orgRefreshAll()).subscribe();if(orgPoll)clearInterval(orgPoll);orgPoll=setInterval(()=>{if(orgRace)orgRefreshAll()},30000);if(orgSosPoll)clearInterval(orgSosPoll);orgSosPoll=setInterval(()=>{orgSosLightCheck()},10000)}
+async function orgSosLightCheck(){if(!orgRace)return;try{const {data}=await sb.from('tp_sos').select('id').eq('race_id',orgRace.id).order('sent_at',{ascending:false}).limit(1);if(!data||!data.length)return;const known=orgSos.length?orgSos[0].id:null;if(data[0].id!==known)orgRefreshAll()}catch(e){}}
+function orgRenderFinishBar(){const el=$('org-finish-bar');if(!el||!orgRace)return;
+ if(orgRace.finished_at){el.innerHTML='<div class="ok" style="margin:10px 0">🏁 このレースは終了しています（リザルト確定済み）<br><span class="muted">終了時刻：'+fmtDateTime(orgRace.finished_at)+' ／ 終了中は記録の修正・追加・取り消しはできません</span><br><button class="secondary" style="margin-top:8px" onclick="orgReopenRace()">レースを再開する（確定を取り消す）</button></div>'}
+ else{el.innerHTML='<div style="margin:10px 0"><button class="danger" onclick="orgFinishRace()">🏁 レースを終了する（リザルト確定）</button></div>'}}
+async function orgFinishRace(){if(!confirm('レースを終了してリザルトを確定しますか？\n終了後は選手の記録ボタンと、主催者による記録の修正・追加・取り消しができなくなります。（再開も可能です）'))return;const now=new Date().toISOString();const {error}=await sb.from('tp_races').update({finished_at:now}).eq('id',orgRace.id);if(error)return msg($('org-msg'),'終了エラー: '+error.message);orgRace.finished_at=now;msg($('org-msg'),'レースを終了しました。リザルトが確定しています',true);orgRenderAll()}
+async function orgReopenRace(){if(!confirm('レースを再開しますか？\nリザルトの確定が取り消され、記録の修正・追加が再び可能になります'))return;const {error}=await sb.from('tp_races').update({finished_at:null}).eq('id',orgRace.id);if(error)return msg($('org-msg'),'再開エラー: '+error.message);orgRace.finished_at=null;msg($('org-msg'),'レースを再開しました',true);orgRenderAll()}
+function orgFinishedGuard(){if(orgRace&&orgRace.finished_at){msg($('org-msg'),'レースは終了しています。修正するには先に「レースを再開する」を押してください');return true}return false}
+let orgMapSig='';
+function orgMapSignature(){const mx=orgRecords.reduce((a,r)=>r.recorded_at>a?r.recorded_at:a,'');return orgRecords.length+'|'+mx+'|'+orgStaff.map(s=>s.last_loc_at||'').join(',')+'|'+orgCps.length}
+function orgRenderAll(){orgRenderFinishBar();orgRenderResults();orgRenderEditRec();orgRenderCancelled();orgRenderAddForm();orgRenderRunners();orgRenderStaff();orgRenderSos();if(!$('org-tab-map').classList.contains('hidden')){const sg=orgMapSignature();if(sg!==orgMapSig){orgMapSig=sg;orgRenderMap()}}}
+function applicableCps(runner){return orgCps}
+function orgRenderResults(){const el=$('org-results');
+ const tabs=[['all','総合'],['男子','男子'],['女子','女子']];
+ let h='<div class="tabs">'+tabs.map(t=>'<button class="'+(orgGenderFilter===t[0]?'active':'')+'" onclick="orgSetGenderFilter(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
+ const runners=orgRunners.filter(r=>orgGenderFilter==='all'||r.gender===orgGenderFilter);
+ if(!runners.length){el.innerHTML=h+'<p class="muted">選手がいません。</p>';return}
+ const cps=orgCps;
+ const rows=runners.map(r=>{const recs=orgRecords.filter(x=>x.runner_id===r.id);const byCp={};recs.forEach(x=>{if(x.checkpoint_id)byCp[x.checkpoint_id]=x});const goalRec=recs.find(x=>x.is_goal);const overtime=recs.some(x=>{const cp=cps.find(c=>c.id===x.checkpoint_id);return recIsOvertime(orgRace,cp,x)});return{r,byCp,goalRec,overtime,passed:recs.length,last:recs.length?recs[recs.length-1].recorded_at:null}});
+ const cat=row=>row.goalRec?(row.overtime?1:0):2;
+ rows.sort((a,b)=>{const ca=cat(a),cb=cat(b);if(ca!==cb)return ca-cb;if(a.goalRec&&b.goalRec)return new Date(a.goalRec.recorded_at)-new Date(b.goalRec.recorded_at);if(b.passed!==a.passed)return b.passed-a.passed;return new Date(a.last||0)-new Date(b.last||0)});
+ let rankSeq=0;rows.forEach(row=>{row.rank=(cat(row)===0)?(++rankSeq):null});
+ h+='<table><tr><th>順位</th><th>ゼッケン</th><th>氏名</th><th>所属</th><th>スタート</th>'+cps.map(c=>'<th>'+esc(c.name)+'</th>').join('')+'<th>総合タイム</th><th>状態</th></tr>';
+ rows.forEach((row,i)=>{const sd=raceStartDt(orgRace);const total=row.goalRec&&sd?fmtElapsed(new Date(row.goalRec.recorded_at)-sd):'-';h+='<tr><td>'+(row.rank||'-')+'</td><td>'+esc(row.r.bib)+'</td><td>'+(row.overtime?'<span style="color:#f87171;font-weight:700">'+esc(row.r.name)+'</span>':esc(row.r.name))+'</td><td>'+esc(row.r.team||'')+'</td><td>'+(row.r.started_at?fmtTime(row.r.started_at):'-')+'</td>'+cps.map(c=>{const rec=row.byCp[c.id];if(!rec)return '<td>-</td>';const warn=rec.distance_m!=null&&rec.distance_m>150;const delayed=rec.pressed_at&&rec.created_at&&(new Date(rec.created_at)-new Date(rec.pressed_at))>120000;return '<td class="'+(warn?'warnCell':'')+'">'+(sd?fmtElapsed(new Date(rec.recorded_at)-sd):fmtTime(rec.recorded_at))+(warn?' ⚠'+rec.distance_m+'m':'')+(delayed?' 🕐':'')+'<div class="muted" style="font-size:11px">到着 '+fmtTime(rec.recorded_at)+'</div></td>'}).join('')+'<td>'+total+'</td><td>'+(row.overtime?'<span class="pill" style="background:#7f1d1d;color:#fff">関門オーバー</span>':'<span class="pill '+esc(row.r.status)+'">'+esc(row.r.status)+'</span>')+'</td></tr>'});
+ h+='</table><p class="muted">⚠ = チェックポイントから150m以上離れた場所で記録 ／ 🕐 = 圏外で押され、後から送信された記録（時刻は押した時刻）／ 赤字 = 関門オーバー（順位対象外）</p>';
+ el.innerHTML=h}
+function orgSetGenderFilter(f){orgGenderFilter=f;orgRenderResults()}
+function orgRenderEditRec(){const sel=$('org-edit-rec');if(!sel)return;const prev=sel.value;
+ const recs=[...orgRecords].sort((a,b)=>new Date(b.recorded_at)-new Date(a.recorded_at));
+ sel.innerHTML='<option value=""></option>'+recs.map(r=>{const ru=orgRunners.find(x=>x.id===r.runner_id);const cp=orgCps.find(c=>c.id===r.checkpoint_id);return '<option value="'+r.id+'">'+esc(ru?ru.bib:'?')+' '+esc(ru?ru.name:'')+' ／ '+esc(r.checkpoint_name||(cp?cp.name:''))+' ／ '+fmtTime(r.recorded_at)+'</option>'}).join('');
+ if(prev&&recs.some(r=>r.id===prev))sel.value=prev}
+function orgEditRecChange(){const rec=orgRecords.find(r=>r.id===$('org-edit-rec').value);if(rec)$('org-edit-time').value=toLocalInputValue(rec.recorded_at);else $('org-edit-time').value=''}
+async function orgEditRecord(){if(orgFinishedGuard())return;const id=$('org-edit-rec').value;const v=$('org-edit-time').value;if(!id)return msg($('org-msg'),'修正する記録を選んでください');if(!v)return msg($('org-msg'),'到着時刻を入力してください');
+ const recE=orgRecords.find(r=>r.id===id);const cpE=recE?orgCps.find(c=>c.id===recE.checkpoint_id):null;const verr=validateRecordTime(orgRace,cpE,new Date(v).toISOString());if(verr)return msg($('org-msg'),verr);
+ const {error}=await sb.from('tp_records').update({recorded_at:new Date(v).toISOString()}).eq('id',id);if(error)return msg($('org-msg'),'修正エラー: '+error.message);
+ msg($('org-msg'),'保存しました',true);orgRefreshAll()}
+function orgRenderCancelled(){const el=$('org-cancelled-list');if(!el)return;const recs=[...orgCancelledRecords].sort((a,b)=>new Date(b.recorded_at)-new Date(a.recorded_at));
+ el.innerHTML=recs.map(r=>{const ru=orgRunners.find(x=>x.id===r.runner_id);return '<div class="listItem flex"><span>'+esc(ru?ru.bib:'?')+' '+esc(ru?ru.name:'')+' ／ '+esc(r.checkpoint_name||'')+' ／ '+fmtTime(r.recorded_at)+'</span><span class="spacer"></span><button class="small secondary" onclick="orgRestoreRecord(\''+r.id+'\')">復活</button><button class="small danger" onclick="orgDeleteRecord(\''+r.id+'\')">削除</button></div>'}).join('')||'<p class="muted">取り消し済みの記録はありません。</p>'}
+async function orgCancelRecord(){if(orgFinishedGuard())return;const id=$('org-edit-rec').value;if(!id)return msg($('org-msg'),'取り消す記録を選んでください');const rec=orgRecords.find(r=>r.id===id);if(!rec)return;const ru=orgRunners.find(x=>x.id===rec.runner_id);
+ if(!confirm('この記録を取り消しますか？\n'+(ru?ru.bib+' '+ru.name:'')+' ／ '+(rec.checkpoint_name||'')+' ／ '+fmtTime(rec.recorded_at)+'\n（データは残り、後から復活できます）'))return;
+ const {error}=await sb.from('tp_records').update({cancelled_at:new Date().toISOString()}).eq('id',id);if(error)return msg($('org-msg'),'取り消しエラー: '+error.message);
+ if(rec.is_goal&&ru&&ru.status==='finished'){await sb.from('tp_runners').update({status:'entered'}).eq('id',ru.id)}
+ msg($('org-msg'),'記録を取り消しました',true);orgRefreshAll()}
+async function orgRestoreRecord(id){if(orgFinishedGuard())return;const rec=orgCancelledRecords.find(r=>r.id===id);if(!rec)return;const {error}=await sb.from('tp_records').update({cancelled_at:null}).eq('id',id);if(error)return msg($('org-msg'),'復活エラー: '+error.message);
+ if(rec.is_goal){const ru=orgRunners.find(x=>x.id===rec.runner_id);if(ru&&ru.status==='entered')await sb.from('tp_runners').update({status:'finished'}).eq('id',ru.id)}
+ msg($('org-msg'),'記録を復活しました',true);orgRefreshAll()}
+async function orgDeleteRecord(id){if(orgFinishedGuard())return;const rec=orgCancelledRecords.find(r=>r.id===id);if(!rec)return;const ru=orgRunners.find(x=>x.id===rec.runner_id);
+ if(!confirm('この記録を完全に削除しますか？\n'+(ru?ru.bib+' '+ru.name:'')+' ／ '+(rec.checkpoint_name||'')+' ／ '+fmtTime(rec.recorded_at)+'\n※完全に削除すると復活できません'))return;
+ const {error}=await sb.from('tp_records').delete().eq('id',id);if(error)return msg($('org-msg'),'削除エラー: '+error.message);
+ msg($('org-msg'),'記録を完全に削除しました',true);orgRefreshAll()}
+function orgRenderAddForm(){const rs=$('org-add-runner'),cs=$('org-add-cp');if(!rs||!cs)return;const prevR=rs.value,prevC=cs.value;
+ const runners=[...orgRunners].sort((a,b)=>String(a.bib).localeCompare(String(b.bib),undefined,{numeric:true}));
+ rs.innerHTML='<option value=""></option>'+runners.map(r=>'<option value="'+r.id+'">'+esc(r.bib)+' '+esc(r.name)+'</option>').join('');
+ cs.innerHTML='<option value=""></option>'+orgCps.map(c=>'<option value="'+c.id+'">'+esc(c.name)+(c.is_goal?'（ゴール）':'')+'</option>').join('');
+ if(prevR&&runners.some(r=>r.id===prevR))rs.value=prevR;if(prevC&&orgCps.some(c=>c.id===prevC))cs.value=prevC}
+async function orgAddRecord(){if(orgFinishedGuard())return;const rid=$('org-add-runner').value,cpid=$('org-add-cp').value,v=$('org-add-time').value;
+ if(!rid)return msg($('org-msg'),'選手を選んでください');if(!cpid)return msg($('org-msg'),'ポイントを選んでください');if(!v)return msg($('org-msg'),'通過時刻を入力してください');
+ if(orgRecords.some(r=>r.runner_id===rid&&r.checkpoint_id===cpid))return msg($('org-msg'),'そのポイントの記録は既にあります。時刻の変更は「記録の修正」から行ってください');
+ const cp=orgCps.find(c=>c.id===cpid);const ru=orgRunners.find(r=>r.id===rid);
+ const verr2=validateRecordTime(orgRace,cp,new Date(v).toISOString());if(verr2)return msg($('org-msg'),verr2);
+ const {error}=await sb.from('tp_records').insert({race_id:orgRace.id,runner_id:rid,checkpoint_id:cpid,checkpoint_name:cp?cp.name:'',recorded_at:new Date(v).toISOString(),is_goal:!!(cp&&cp.is_goal)});if(error)return msg($('org-msg'),'追加エラー: '+error.message);
+ if(cp&&cp.is_goal&&ru&&ru.status==='entered')await sb.from('tp_runners').update({status:'finished'}).eq('id',rid);
+ msg($('org-msg'),'記録を追加しました',true);orgRefreshAll()}
+function orgRenderRunners(){const el=$('org-runners');const runners=[...orgRunners].sort((a,b)=>String(a.bib).localeCompare(String(b.bib),undefined,{numeric:true}));
+ el.innerHTML=runners.map(r=>'<div class="listItem flex"><span><strong>'+esc(r.bib)+'</strong> '+esc(r.name)+' <span class="muted">'+esc(r.gender||'')+' '+esc(r.team||'')+'</span> <span class="pill '+esc(r.status)+'">'+esc(r.status)+'</span>'+(r.started_at?' <span class="muted">🏁スタート済 '+fmtTime(r.started_at)+'</span>':'')+'</span><span class="spacer"></span><button class="small secondary" onclick="orgSetStatus(\''+r.id+'\',\'dns\')">DNS</button><button class="small secondary" onclick="orgSetStatus(\''+r.id+'\',\'dnf\')">DNF</button><button class="small secondary" onclick="orgSetStatus(\''+r.id+'\',\'entered\')">戻す</button></div>').join('')||'<p class="muted">選手がいません。</p>'}
+async function orgSetStatus(id,status){if(orgFinishedGuard())return;const {error}=await sb.from('tp_runners').update({status}).eq('id',id);if(error)return msg($('org-msg'),error.message);orgRefreshAll()}
+const STAFF_ROLE={sweeper:'スイーパー',marshal:'マーシャル',medical:'救護'};
+function staffDispName(s){const r=STAFF_ROLE[s.role]||s.role;let n=String(s.name||'');if(n.indexOf(r)===0){n=n.slice(r.length).replace(/^[\s　：:・]+/,'')}return n}
+function staffLabel(s){return (STAFF_ROLE[s.role]||s.role)+' '+staffDispName(s)}
+function orgRenderStaff(){$('org-staff').innerHTML=orgStaff.map(s=>{const tel=s.phone?String(s.phone).replace(/[^0-9+]/g,''):'';return '<div class="listItem">'+(STAFF_ROLE[s.role]||s.role)+'：'+esc(staffDispName(s))+(s.phone?' <a href="tel:'+esc(tel)+'">📞 '+esc(s.phone)+'</a>':'')+'<br><span class="muted">'+(s.last_loc_at?('最終位置：'+fmtDateTime(s.last_loc_at)):'位置：未送信')+'</span></div>'}).join('')||'<p class="muted">スタッフはいません。</p>'}
+function orgRenderSos(){const h=orgSos.map(s=>'<div class="sosCard"><span class="pill sos">SOS</span> <strong>'+esc(s.bib||'')+' '+esc(s.runner_name||'')+'</strong><br>'+fmtDateTime(s.sent_at)+'<br>'+(s.lat!=null?('位置: '+s.lat+', '+s.lng+' <a target="_blank" href="https://www.google.com/maps?q='+s.lat+','+s.lng+'">Google Maps</a>'):'位置情報なし')+'</div>').join('');
+ $('org-sos').innerHTML=h||'<p class="muted">SOSはありません。</p>';$('org-sos-banner').innerHTML=orgSos.length?'<div class="err">🆘 SOSが '+orgSos.length+' 件届いています。「SOS」タブを確認してください。</div>':''}
+async function orgSaveEmail(){const email=$('org-email').value.trim();const {error}=await sb.from('tp_races').update({organizer_email:email||null}).eq('id',orgRace.id);if(error)return msg($('org-set-msg'),error.message);orgRace.organizer_email=email;msg($('org-set-msg'),'メールアドレスを登録しました',true)}
+async function orgSavePhone(){const phone=$('org-phone').value.replace(/[\s\-]/g,'');const {error}=await sb.from('tp_races').update({emergency_phone:phone||null}).eq('id',orgRace.id);if(error)return msg($('org-set-msg'),error.message);orgRace.emergency_phone=phone;$('org-phone').value=phone;msg($('org-set-msg'),'緊急電話番号を登録しました',true)}
+function orgRenderMap(){const el=$('org-map');if(!el)return;if(orgMap){orgMap.remove();orgMap=null}orgMap=L.map('org-map');L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'地理院タイル © 国土地理院'}).addTo(orgMap);
+ const pts=parseGpxPoints(orgRace.gpx_text);let bounds=[];
+ if(pts.length){const line=L.polyline(pts,{color:'#2563eb',weight:5}).addTo(orgMap);bounds=pts}
+ orgCps.forEach(c=>{if(c.lat!=null){L.marker([c.lat,c.lng]).addTo(orgMap).bindPopup(esc(c.name));bounds.push([c.lat,c.lng])}});
+ const latest={};orgRecords.forEach(r=>{const p=latest[r.runner_id];if(!p||new Date(r.recorded_at)>=new Date(p.recorded_at))latest[r.runner_id]=r});
+ const latestList=[];Object.values(latest).forEach(rec=>{let la=rec.lat,ln=rec.lng,approx=false;if(la==null){const cp=orgCps.find(c=>c.id===rec.checkpoint_id);if(cp&&cp.lat!=null){la=cp.lat;ln=cp.lng;approx=true}}if(la!=null)latestList.push({rec,lat:la,lng:ln,approx})});
+ const staffWithLoc=orgStaff.filter(x=>x.last_lat!=null&&x.last_lng!=null);staffWithLoc.forEach(x=>bounds.push([x.last_lat,x.last_lng]));
+ latestList.forEach(it=>bounds.push([it.lat,it.lng]));
+ if(bounds.length)orgMap.fitBounds(bounds,{padding:[20,20]});else orgMap.setView([36.735,137.018],13);
+ const posGroups={};latestList.forEach(it=>{const k=it.lat.toFixed(5)+','+it.lng.toFixed(5);(posGroups[k]=posGroups[k]||[]).push(it)});
+ latestList.forEach(it=>{const rec=it.rec;const runner=orgRunners.find(r=>r.id===rec.runner_id);const g=posGroups[it.lat.toFixed(5)+','+it.lng.toFixed(5)];let dp=[it.lat,it.lng];
+  if(g.length>1){const idx=g.indexOf(it);const pt=orgMap.latLngToContainerPoint([it.lat,it.lng]);const a=2*Math.PI*idx/g.length-Math.PI/2;const np=L.point(pt.x+34*Math.cos(a),pt.y+34*Math.sin(a));const ll=orgMap.containerPointToLatLng(np);dp=[ll.lat,ll.lng]}
+  L.marker(dp,{icon:L.divIcon({className:'',html:'<div style="width:44px;text-align:center"><div style="display:inline-block;background:#fff;color:#142100;font-weight:800;border-radius:6px;padding:1px 6px;border:2px solid #142100;font-size:12px;line-height:1.3;white-space:nowrap">'+esc(runner?runner.bib:'?')+'</div><div style="font-size:28px;line-height:28px;margin-top:-2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">📍</div></div>',iconSize:[44,44],iconAnchor:[22,42]})}).addTo(orgMap).bindPopup(esc(runner?(runner.bib+' '+runner.name):'')+'<br>'+fmtTime(rec.recorded_at)+(it.approx?'<br>※GPSなし：通過ポイントの位置で表示':''))});
+ staffWithLoc.forEach(x=>{const label=staffLabel(x);L.marker([x.last_lat,x.last_lng],{icon:L.divIcon({className:'',html:'<div style="width:44px;text-align:center"><div style="display:inline-block;background:#1d4ed8;color:#fff;font-weight:800;border-radius:6px;padding:1px 6px;border:2px solid #fff;font-size:12px;line-height:1.3;white-space:nowrap">'+esc(label)+'</div><div style="font-size:28px;line-height:28px;margin-top:-2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">📍</div></div>',iconSize:[44,44],iconAnchor:[22,42]})}).addTo(orgMap).bindPopup(esc(label)+'<br>'+esc(x.phone||'')+'<br>最終送信 '+fmtTime(x.last_loc_at))});
+ $('org-map-list').innerHTML=latestList.map(it=>{const r=orgRunners.find(x=>x.id===it.rec.runner_id);return '<div class="listItem">'+esc(r?r.bib+' '+r.name:'')+' — '+esc(it.rec.checkpoint_name||'')+' '+fmtTime(it.rec.recorded_at)+(it.approx?'（ポイント位置）':'')+'</div>'}).join('')+staffWithLoc.map(x=>'<div class="listItem">🧭 '+esc(staffLabel(x))+'（スタッフ） — 最終送信 '+fmtTime(x.last_loc_at)+'</div>').join('');
+ setTimeout(()=>{if(orgMap)orgMap.invalidateSize()},200)}
+
+/* ============ STAFF ============ */
+let stRace=null,stStaff=null,staffAutoTimer=null,staffWakeLock=null,staffWakeWanted=false;
+async function staffLogin(){const code='TP-'+$('st-code').value.replace(/[^0-9]/g,''),pass=$('st-pass').value.trim().toLowerCase();if(!code||!pass)return msg($('st-login-msg'),'レース番号と固有番号を入力してください');
+ const {data:race,error:re}=await sb.from('tp_races').select('*').eq('race_code',code).single();if(re||!race)return msg($('st-login-msg'),'レースが見つかりません');
+ const {data:staff,error:se}=await sb.from('tp_staff').select('*').eq('race_id',race.id).eq('code',pass).single();if(se||!staff)return msg($('st-login-msg'),'スタッフが見つかりません（固有番号を確認してください）');
+ stRace=race;stStaff=staff;showView('staff');staffRenderStatus();}
+function staffRenderStatus(){if(!stStaff)return;$('staff-race-name').textContent=stRace?stRace.name:'';$('staff-role-name').textContent=(STAFF_ROLE[stStaff.role]||stStaff.role)+'：'+staffDispName(stStaff);$('staff-loc-status').textContent='最終送信：'+(stStaff.last_loc_at?fmtTime(stStaff.last_loc_at):'—')}
+async function staffSendLocation(auto){if(!stStaff)return;let geo;try{geo=await getGeo(10000)}catch(e){if(!auto)msg($('staff-msg'),'位置情報を取得できませんでした。スマホの位置情報設定を確認してください');return}
+ const nowIso=new Date().toISOString();const {error}=await sb.from('tp_staff').update({last_lat:geo.lat,last_lng:geo.lng,last_loc_at:nowIso}).eq('id',stStaff.id);
+ if(error){if(!auto)msg($('staff-msg'),'送信エラー: '+error.message);return}
+ stStaff.last_lat=geo.lat;stStaff.last_lng=geo.lng;stStaff.last_loc_at=nowIso;$('staff-loc-status').textContent='最終送信：'+fmtTime(nowIso);
+ if(!auto)msg($('staff-msg'),'現在地を送信しました '+fmtTime(nowIso),true)}
+function staffToggleAuto(){const on=$('staff-auto').checked;if(staffAutoTimer){clearInterval(staffAutoTimer);staffAutoTimer=null}
+ if(on){staffSendLocation(true);staffAutoTimer=setInterval(()=>staffSendLocation(true),300000);$('staff-auto-status').textContent='自動送信：ON（5分間隔）'}
+ else{$('staff-auto-status').textContent='自動送信：OFF'}}
+async function staffToggleWake(){staffWakeWanted=$('staff-wake').checked;
+ if(staffWakeWanted){await staffRequestWake()}
+ else{if(staffWakeLock){try{await staffWakeLock.release()}catch(e){}staffWakeLock=null}$('staff-wake-status').textContent='画面スリープ防止：OFF'}}
+async function staffRequestWake(){if(!('wakeLock' in navigator)){$('staff-wake-status').textContent='画面スリープ防止：この端末・ブラウザでは非対応です';return}
+ try{staffWakeLock=await navigator.wakeLock.request('screen');staffWakeLock.addEventListener('release',()=>{staffWakeLock=null;if(staffWakeWanted)$('staff-wake-status').textContent='画面スリープ防止：OFF（画面が消えたため解除されました）'});$('staff-wake-status').textContent='画面スリープ防止：ON'}
+ catch(e){$('staff-wake-status').textContent='画面スリープ防止：取得できませんでした'}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&staffWakeWanted&&!staffWakeLock)staffRequestWake()});
+function logoutStaff(){if(staffAutoTimer){clearInterval(staffAutoTimer);staffAutoTimer=null}staffWakeWanted=false;if(staffWakeLock){staffWakeLock.release().catch(()=>{});staffWakeLock=null}
+ const a=$('staff-auto');if(a)a.checked=false;const w=$('staff-wake');if(w)w.checked=false;const as=$('staff-auto-status');if(as)as.textContent='自動送信：OFF';const ws=$('staff-wake-status');if(ws)ws.textContent='画面スリープ防止：OFF';
+ stRace=null;stStaff=null;showView('home')}
+
+/* ============ RUNNER ============ */
+let runRace=null,runRunner=null,runCps=[],runRecords=[],runAllRunners=[],runAllRecords=[],cancelTimer=null,runnerMap=null,runGenderFilter='all',runnerGeo=null,runnerGeoFailed=false,mySessionToken=null;
+function getMyToken(runnerId){const k='tp_token_'+runnerId;let t=null;try{t=localStorage.getItem(k)}catch(e){}if(!t){t='tk'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem(k,t)}catch(e){}}return t}
+function sessionIsActiveElsewhere(runner,token){return !!(runner&&runner.session_token&&runner.session_token!==token&&runner.session_seen_at&&(Date.now()-new Date(runner.session_seen_at).getTime())<120000)}
+async function claimSession(runner,token){mySessionToken=token;try{await sb.from('tp_runners').update({session_token:token,session_seen_at:new Date().toISOString()}).eq('id',runner.id)}catch(e){}}
+setInterval(async()=>{if(!runRunner||!mySessionToken)return;try{const {data}=await sb.from('tp_runners').update({session_seen_at:new Date().toISOString()}).eq('id',runRunner.id).eq('session_token',mySessionToken).select('id');if(data&&!data.length){msg($('runner-msg'),'別の端末でこのゼッケンが使われ始めたため、この端末はログアウトします');mySessionToken=null;logoutRunner()}}catch(e){}},30000);
+function fmtRemain(m){if(m==null||isNaN(m))return'';if(m<100)return '約'+(Math.round(m/10)*10)+'m';return '約'+(m/1000).toFixed(1)+'km'}
+async function runnerFetchGeoOnOpen(){runnerGeo=null;runnerGeoFailed=false;runnerRenderRemain();try{runnerGeo=await getGeo(8000)}catch(e){runnerGeoFailed=true}runnerRenderRemain()}
+function runnerRenderRemain(){const el=$('runner-remain');if(!el)return;if(!runRunner||!runRace||runnerRaceEnded()){el.innerHTML='';return}const next=nextCheckpoint();if(!next){el.innerHTML='';return}
+ if(!runnerGeo){el.innerHTML=runnerGeoFailed?'<p style="text-align:center;margin:6px 0 2px"><a href="#" onclick="runnerFetchGeoOnOpen();return false" style="color:#dc2626;font-weight:700">残り距離：位置情報を取得できませんでした（タップで再取得）</a></p>':'<p class="muted" style="text-align:center;margin:6px 0 2px">残り距離：現在地を取得中…</p>';return}
+ const distMap=computeCpDistances();const dm=distMap[next.id];let remain=null,mode='';
+ if(dm){const tr=getTrack();if(tr.pts.length>=2){const passedIds=new Set(runRecords.map(r=>r.checkpoint_id));let prevIdx=0;for(const c of runCps){if(passedIds.has(c.id)&&distMap[c.id])prevIdx=distMap[c.id].idx}
+  let best=prevIdx,bd=Infinity;for(let i=prevIdx;i<=dm.idx;i++){const d=rawDist(runnerGeo.lat,runnerGeo.lng,tr.pts[i][0],tr.pts[i][1]);if(d<bd){bd=d;best=i}}
+  if(bd<=300){remain=Math.max(0,dm.fromStart-tr.cum[best]);mode='コース沿い'}}}
+ if(remain==null&&next.lat!=null){const d=haversine(runnerGeo.lat,runnerGeo.lng,next.lat,next.lng);if(d!=null){remain=d;mode='直線距離'}}
+ if(remain==null){el.innerHTML='<p class="muted" style="text-align:center;margin:6px 0 2px">残り距離：算出できませんでした</p>';return}
+ const label=next.is_goal?'ゴール':'次のポイント「'+esc(next.name)+'」';
+ el.innerHTML='<div style="text-align:center;margin:8px 0 2px"><span style="font-size:15px">'+label+'まで</span><br><span style="font-size:30px;font-weight:800">残り '+fmtRemain(remain)+'</span><br><span class="muted">現在地から算出（'+mode+'／アプリを開いた時点の位置）</span></div>'}
+/* ---- オフラインキュー（圏外対策） ---- */
+const TP_QUEUE_KEY='tp_queue_v1';
+function loadQueue(){try{return JSON.parse(localStorage.getItem(TP_QUEUE_KEY)||'[]')}catch(e){return[]}}
+function saveQueue(q){try{localStorage.setItem(TP_QUEUE_KEY,JSON.stringify(q))}catch(e){}}
+function myQueueItems(){return runRunner?loadQueue().filter(x=>x.runner_id===runRunner.id):[]}
+function alertFail(){try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
+function renderPending(){const el=$('runner-pending');if(!el)return;const items=myQueueItems();if(!items.length){el.innerHTML='';return}const list=items.map(it=>'<div style="font-size:14px;margin-top:4px">・'+esc(it.kind==='sos'?'SOS':(it.checkpoint_name||'通過記録'))+' '+esc(fmtTime(it.pressed_at))+'（未送信）</div>').join('');el.innerHTML='<div class="err" style="text-align:center"><strong style="font-size:17px">⚠ 送信できていません（未送信 '+items.length+'件）</strong>'+list+'<div style="font-size:13px;font-weight:400;margin-top:6px">記録はこの端末に保存されています。電波の良い場所で下のボタンを押してください。電波が戻れば自動でも送信されます。</div><button class="bigBtn" style="margin-top:10px" onclick="flushQueue(true)">📡 今すぐ再送する</button></div>'}
+function mergeLocalQueue(){if(!runRunner)return;myQueueItems().filter(x=>x.kind==='record').forEach(it=>{if(!runRecords.some(r=>r.checkpoint_id===it.checkpoint_id)){runRecords.push({id:it.local_id,race_id:it.race_id,runner_id:it.runner_id,checkpoint_id:it.checkpoint_id,checkpoint_name:it.checkpoint_name,recorded_at:it.pressed_at,lat:it.lat,lng:it.lng,accuracy:it.accuracy,distance_m:it.distance_m,is_goal:it.is_goal,local:true});runAllRecords.push({runner_id:it.runner_id,checkpoint_id:it.checkpoint_id,recorded_at:it.pressed_at,is_goal:it.is_goal,local:true})}});
+ runRecords.sort((a,b)=>new Date(a.recorded_at)-new Date(b.recorded_at))}
+function saveSnapshot(){if(!runRace||!runRunner)return;try{localStorage.setItem('tp_runner_snapshot',JSON.stringify({race:runRace,runner:runRunner,cps:runCps,records:runRecords.filter(r=>!r.local),allRunners:runAllRunners,allRecords:runAllRecords.filter(r=>!r.local)}))}catch(e){}}
+let flushing=false;
+async function flushQueue(manual){if(flushing){return}const q=loadQueue();if(!q.length){renderPending();if(manual&&runRunner)msg($('runner-msg'),'未送信の記録はありません。すべて送信済みです',true);return}flushing=true;const remain=[];let changed=false;
+ for(const item of q){try{
+  if(item.kind==='record'){const {data:ex}=await sb.from('tp_records').select('id').eq('race_id',item.race_id).eq('runner_id',item.runner_id).eq('checkpoint_id',item.checkpoint_id).is('cancelled_at',null).limit(1);if(ex&&ex.length){changed=true;continue}const {error}=await sb.from('tp_records').insert({race_id:item.race_id,runner_id:item.runner_id,checkpoint_id:item.checkpoint_id,checkpoint_name:item.checkpoint_name,lat:item.lat,lng:item.lng,accuracy:item.accuracy,distance_m:item.distance_m,is_goal:item.is_goal,pressed_at:item.pressed_at,recorded_at:item.pressed_at});if(error){remain.push(item);continue}changed=true;if(item.is_goal)await sb.from('tp_runners').update({status:'finished'}).eq('id',item.runner_id)}
+  else if(item.kind==='sos'){const {data,error}=await sb.from('tp_sos').insert({race_id:item.race_id,runner_id:item.runner_id,bib:item.bib,runner_name:item.runner_name,lat:item.lat,lng:item.lng,pressed_at:item.pressed_at,sent_at:item.pressed_at}).select().single();if(error){remain.push(item);continue}changed=true;if(runRunner&&item.runner_id===runRunner.id){mySosId=data.id;renderSosCancel()}}
+ }catch(e){remain.push(item)}}
+ saveQueue(remain);flushing=false;renderPending();
+ if(runRunner){if(changed&&!remain.length){await runnerReload();msg($('runner-msg'),'✅ 未送信だった記録を送信しました',true)}else if(changed){await runnerReload();msg($('runner-msg'),'一部の記録を送信しました。まだ未送信が '+remain.length+' 件あります。電波の良い場所で「今すぐ再送する」を押してください')}else{runnerRender();if(manual){alertFail();msg($('runner-msg'),'⚠ まだ送信できませんでした。未送信 '+remain.length+' 件はこの端末に保存されたままです。電波の良い場所へ移動して、再度「今すぐ再送する」を押してください')}}}}
+async function tryRestoreRunner(){let sess=null;try{sess=JSON.parse(localStorage.getItem('tp_runner_session')||'null')}catch(e){}
+ if(!sess||!sess.race_id||!sess.runner_id)return;
+ try{const {data:race}=await sb.from('tp_races').select('*').eq('id',sess.race_id).single();if(race){const {data:runner}=await sb.from('tp_runners').select('*').eq('id',sess.runner_id).single();if(runner){const tk=getMyToken(runner.id);if(sessionIsActiveElsewhere(runner,tk)){try{localStorage.removeItem('tp_runner_session')}catch(e){}return}await claimSession(runner,tk);runRace=race;runRunner=runner;enterRunnerView();await runnerReload();flushQueue();return}}}catch(e){}
+ let snap=null;try{snap=JSON.parse(localStorage.getItem('tp_runner_snapshot')||'null')}catch(e){}
+ if(snap&&snap.race&&snap.runner&&snap.runner.id===sess.runner_id){runRace=snap.race;runRunner=snap.runner;runCps=snap.cps||[];runRecords=snap.records||[];runAllRunners=snap.allRunners||[];runAllRecords=snap.allRecords||[];enterRunnerView();mergeLocalQueue();runnerRender();msg($('runner-msg'),'📡 電波が届かないため、前回の状態から再開しました。記録は端末に保存され、電波が戻ると自動で送信されます')}}
+window.addEventListener('online',()=>{if(runRunner)flushQueue()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&runRunner)flushQueue()});
+setInterval(()=>{if(runRunner)flushQueue()},60000);
+let lastRunnerReload=Date.now();
+setInterval(()=>{if(!runRunner||!runRace||cancelTimer)return;const sd=raceStartDt(runRace);const locked=runRace.finished_at||(sd&&new Date()<sd)||runnerRaceEnded();if(locked||Date.now()-lastRunnerReload>90000)runnerReload()},20000);
+async function runnerLogin(){const code='TP-'+$('r-code').value.replace(/[^0-9]/g,''),bib=$('r-bib').value.trim();if(!code||!bib)return msg($('r-login-msg'),'レース番号とゼッケン番号を入力してください');
+ const {data:race,error:re}=await sb.from('tp_races').select('*').eq('race_code',code).single();if(re||!race)return msg($('r-login-msg'),'レースが見つかりません');
+ const {data:runner,error:ru}=await sb.from('tp_runners').select('*').eq('race_id',race.id).eq('bib',bib).single();if(ru||!runner)return msg($('r-login-msg'),'そのゼッケン番号の選手が見つかりません');
+ const token=getMyToken(runner.id);if(sessionIsActiveElsewhere(runner,token))return msg($('r-login-msg'),'このゼッケンは別の端末で使用中です。前の端末でログアウトするか、約2分待ってから再度お試しください。心当たりがない場合は主催者に連絡してください');
+ await claimSession(runner,token);try{localStorage.setItem('tp_last_login',JSON.stringify({code:$('r-code').value.replace(/[^0-9]/g,''),bib:bib}))}catch(e){}
+ pendRace=race;pendRunner=runner;$('runner-confirm-race').textContent=race.name;$('runner-confirm-name').textContent=runner.name;$('runner-confirm-bib').textContent='ゼッケン No. '+runner.bib;showView('runner-confirm');}
+let pendRace=null,pendRunner=null;
+async function runnerConfirmYes(){if(!pendRace||!pendRunner)return;const race=pendRace,runner=pendRunner;pendRace=null;pendRunner=null;
+ runRace=race;runRunner=runner;try{localStorage.setItem('tp_runner_session',JSON.stringify({race_id:race.id,runner_id:runner.id}))}catch(e){}
+ enterRunnerView();await runnerReload();flushQueue();}
+function enterRunnerView(){mySosId=null;applySosVisual(false);const _m=$('runner-msg');if(_m)_m.innerHTML='';const _c=$('runner-sos-cancel');if(_c)_c.innerHTML='';showView('runner');setupRetireLink();$('runner-race-name').textContent=runRace.name;$('runner-bib').textContent='No. '+runRunner.bib;$('runner-name').textContent=runRunner.name;runnerCheckSos();renderPending();runnerFetchGeoOnOpen()}
+function runnerConfirmNo(){pendRace=null;pendRunner=null;$('r-bib').value='';showView('runner-login');msg($('r-login-msg'),'ゼッケン番号を確認してください')}
+function logoutRunner(){const pend=runRunner?loadQueue().filter(x=>x.runner_id===runRunner.id).length:0;if(pend&&!confirm('未送信の記録が '+pend+' 件あります。ログアウトしても記録はこの端末に残りますが、送信されるのは次回この選手でログインしたときです。ログアウトしますか？'))return;if(runRunner&&mySessionToken){try{sb.from('tp_runners').update({session_token:null,session_seen_at:null}).eq('id',runRunner.id).eq('session_token',mySessionToken).then(()=>{})}catch(e){}mySessionToken=null}try{localStorage.removeItem('tp_runner_session');localStorage.removeItem('tp_runner_snapshot')}catch(e){}applySosVisual(false);
+ runRace=null;runRunner=null;mySosId=null;sosHoldReset();const m=$('runner-msg');if(m)m.innerHTML='';const c=$('runner-sos-cancel');if(c)c.innerHTML='';showView('home')}
+async function runnerReload(){lastRunnerReload=Date.now();const [cp,rec,allR,allRec,raceQ]=await Promise.all([sb.from('tp_checkpoints').select('*').eq('race_id',runRace.id).order('order_index'),sb.from('tp_records').select('*').eq('race_id',runRace.id).eq('runner_id',runRunner.id).is('cancelled_at',null).order('recorded_at'),sb.from('tp_runners').select('id,bib,name,gender,team,status,started_at').eq('race_id',runRace.id),sb.from('tp_records').select('runner_id,checkpoint_id,recorded_at,is_goal,distance_m,pressed_at,created_at').eq('race_id',runRace.id).is('cancelled_at',null).order('recorded_at'),sb.from('tp_races').select('*').eq('id',runRace.id).single()]);
+ if(raceQ.data)runRace=raceQ.data;
+ if(cp.data)runCps=cp.data;if(rec.data)runRecords=rec.data;if(allR.data)runAllRunners=allR.data;if(allRec.data)runAllRecords=allRec.data;
+ await ensureStartRecords(runRace,runAllRunners);const me=runAllRunners.find(r=>runRunner&&r.id===runRunner.id);if(me&&me.started_at)runRunner.started_at=me.started_at;
+ mergeLocalQueue();saveSnapshot();runnerRender();}
+function nextCheckpoint(){const passedIds=new Set(runRecords.map(r=>r.checkpoint_id));return runCps.find(c=>!passedIds.has(c.id))||null}
+function raceAutoEndDt(){if(!runRace||!runCps.length)return null;const goal=runCps[runCps.length-1];const dl=goal?cpDeadlineDt(runRace,goal):null;return dl?new Date(dl.getTime()+SOS_EXTRA_MIN*60000):null}
+function runnerRaceEnded(){if(!runRace)return false;if(runRace.finished_at)return true;const ae=raceAutoEndDt();return !!(ae&&new Date()>ae)}
+function runnerSetGenderFilter(f){runGenderFilter=f;runnerRenderResults()}
+function runnerRenderResults(){const el=$('runner-results');if(!el)return;
+ const tabs=[['all','総合'],['男子','男子'],['女子','女子']];
+ let h='<div class="tabs">'+tabs.map(t=>'<button class="'+(runGenderFilter===t[0]?'active':'')+'" onclick="runnerSetGenderFilter(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>';
+ const runners=runAllRunners.filter(r=>runGenderFilter==='all'||r.gender===runGenderFilter);
+ if(!runners.length){el.innerHTML=h+'<p class="muted">選手がいません。</p>';return}
+ const rows=runners.map(r=>{const recs=runAllRecords.filter(x=>x.runner_id===r.id);const byCp={};recs.forEach(x=>{if(x.checkpoint_id)byCp[x.checkpoint_id]=x});const goalRec=recs.find(x=>x.is_goal);const overtime=recs.some(x=>{const cp=runCps.find(c=>c.id===x.checkpoint_id);return recIsOvertime(runRace,cp,x)});return{r,byCp,goalRec,overtime,passed:recs.length,last:recs.length?recs[recs.length-1].recorded_at:null}});
+ const cat=row=>row.goalRec?(row.overtime?1:0):2;
+ rows.sort((a,b)=>{const ca=cat(a),cb=cat(b);if(ca!==cb)return ca-cb;if(a.goalRec&&b.goalRec)return new Date(a.goalRec.recorded_at)-new Date(b.goalRec.recorded_at);if(b.passed!==a.passed)return b.passed-a.passed;return new Date(a.last||0)-new Date(b.last||0)});
+ let rankSeq=0;rows.forEach(row=>{row.rank=(cat(row)===0)?(++rankSeq):null});
+ h+='<div style="overflow-x:auto"><table><tr><th>順位</th><th>ゼッケン</th><th>氏名</th><th>所属</th><th>スタート</th>'+runCps.map(c=>'<th>'+esc(c.name)+'</th>').join('')+'<th>総合タイム</th><th>状態</th></tr>';
+ rows.forEach((row,i)=>{const sd=raceStartDt(runRace);const total=row.goalRec&&sd?fmtElapsed(new Date(row.goalRec.recorded_at)-sd):'-';const mine=runRunner&&row.r.id===runRunner.id;h+='<tr'+(mine?' style="background:rgba(34,197,94,.18);font-weight:700"':'')+'><td>'+(row.rank||'-')+'</td><td>'+esc(row.r.bib)+'</td><td>'+(row.overtime?'<span style="color:#f87171;font-weight:700">'+esc(row.r.name||'')+'</span>':esc(row.r.name||''))+'</td><td>'+esc(row.r.team||'')+'</td><td>'+(row.r.started_at?fmtTime(row.r.started_at):'-')+'</td>'+runCps.map(c=>{const rec=row.byCp[c.id];return '<td>'+(rec?(sd?fmtElapsed(new Date(rec.recorded_at)-sd):fmtTime(rec.recorded_at))+'<div class="muted" style="font-size:11px">到着 '+fmtTime(rec.recorded_at)+'</div>':'-')+'</td>'}).join('')+'<td>'+total+'</td><td>'+(row.overtime?'<span class="pill" style="background:#7f1d1d;color:#fff">関門オーバー</span>':'<span class="pill '+esc(row.r.status)+'">'+esc(row.r.status)+'</span>')+'</td></tr>'});
+ h+='</table></div><p class="muted">太字の行があなたです。順位はゴールした選手のみに付きます。赤字は関門オーバー（順位対象外）です。</p>';
+ el.innerHTML=h}
+function runnerRender(){const next=nextCheckpoint();const wrap=$('runner-main-btn');
+ const ended=runnerRaceEnded();
+ const sosBtn=$('runner-sos-btn'),locBtn=$('runner-location-btn'),retWrap=$('runner-retire-wrap'),progWrap=$('runner-progress-wrap'),resWrap=$('runner-results-wrap'),lastEl=$('runner-last-result');
+ if(ended){if(sosBtn)sosBtn.classList.add('hidden');if(locBtn)locBtn.classList.add('hidden');if(retWrap)retWrap.classList.add('hidden');const mw=$('runner-map-wrap');if(mw)mw.classList.add('hidden');if(progWrap)progWrap.classList.add('hidden');if(lastEl)lastEl.classList.add('hidden');if(resWrap)resWrap.classList.remove('hidden')}
+ else{if(sosBtn)sosBtn.classList.remove('hidden');if(locBtn)locBtn.classList.remove('hidden');if(retWrap)retWrap.classList.remove('hidden');if(progWrap)progWrap.classList.remove('hidden');if(lastEl)lastEl.classList.remove('hidden');if(resWrap)resWrap.classList.add('hidden')}
+ if(ended){wrap.innerHTML='<div class="ok">🏁 レースは終了しました。お疲れさまでした！<br><span class="muted">下のリザルトで結果を確認できます</span></div>';runnerRenderResults()}
+ else if(runRace.finished_at){wrap.innerHTML='<div class="ok">🏁 レースは終了しました。お疲れさまでした！</div>'}
+ else if(runRunner.status==='dns'){wrap.innerHTML='<div class="err">DNS（欠場）として登録されています。主催者に確認してください。</div>'}
+ else if(runRunner.status==='dnf'){wrap.innerHTML='<div class="err">DNFとして登録されています。</div>'}
+ else if(!next){wrap.innerHTML='<div class="ok" style="text-align:center;font-size:20px">🎉 全てのポイントを通過しました<br>お疲れさまでした！</div><div id="runner-cancel"></div>'}
+ else{const startDt=raceStartDt(runRace);const now=new Date();const cutoffDt=cpDeadlineDt(runRace,next);
+  if(startDt&&now<startDt){wrap.innerHTML='<div class="err">スタート前です。スタートは '+(startDt.getMonth()+1)+'月'+startDt.getDate()+'日 '+String(startDt.getHours()).padStart(2,'0')+':'+String(startDt.getMinutes()).padStart(2,'0')+' です</div>'}
+  else if(cutoffDt&&now>cutoffDt){wrap.innerHTML='<div class="err">⏰ このポイントの制限時間を過ぎています。<br>このまま進んで記録することはできますが、<strong>関門オーバー扱いとなり順位には反映されません</strong>。<br>安全に進めない場合は、無理をせず下のSOS／リタイヤ申請（電話）を使ってください。</div><button class="bigBtn" style="background:#b45309" onclick="runnerPass()">'+(next.is_goal?'🏁 ゴール':'📍 '+esc(next.name)+' 通過')+'（関門オーバー）<small>進む場合は押してください</small></button><div id="runner-cancel"></div>'}
+  else{wrap.innerHTML='<button class="bigBtn" onclick="runnerPass()">'+(next.is_goal?'🏁 ゴール':'📍 '+esc(next.name)+' 通過')+'<small>ポイントに着いたら押してください</small></button><div id="runner-cancel"></div>'}}
+ const distMap=computeCpDistances();const totalLine=cpDistCache.total?'<p class="muted" style="margin:2px 0 6px">コース全長 約'+fmtDist(cpDistCache.total)+'（GPXから算出）</p>':'';
+ const startDtPr=raceStartDt(runRace);const startItem='<div class="progressItem '+(runRunner.started_at?'done':'')+'">'+(runRunner.started_at?'✅':'⬜')+' スタート'+(runRunner.started_at?' — '+fmtTime(runRunner.started_at):(startDtPr?' <span class="muted">'+(startDtPr.getMonth()+1)+'月'+startDtPr.getDate()+'日 '+String(startDtPr.getHours()).padStart(2,'0')+':'+String(startDtPr.getMinutes()).padStart(2,'0')+'</span>':''))+'</div>';
+ $('runner-progress').innerHTML=totalLine+startItem+(runCps.map(c=>{const rec=runRecords.find(r=>r.checkpoint_id===c.id);const isNext=next&&next.id===c.id;const dd=distMap[c.id];const distHtml=dd?'<br><span class="muted">スタートから '+fmtDist(dd.fromStart)+(Math.abs(dd.segment-dd.fromStart)>1?'（前ポイントから '+fmtDist(dd.segment)+'）':'')+'</span>':'';let recHtml='';if(rec){const el2=startDtPr?fmtElapsed(new Date(rec.recorded_at)-startDtPr):'';const ot=recIsOvertime(runRace,c,rec);let rk='';if(ot){rk=' <span style="color:#f87171;font-weight:700">関門オーバー（順位対象外）</span>'}else{const atCp=runAllRecords.filter(r=>r.checkpoint_id===c.id&&!recIsOvertime(runRace,c,r)).sort((a,b)=>new Date(a.recorded_at)-new Date(b.recorded_at));const ix=atCp.findIndex(r=>r.runner_id===runRunner.id);if(ix>=0)rk=' <span class="muted">暫定'+(ix+1)+'位</span>'}recHtml=' — 経過 '+el2+' <span class="muted">（到着 '+fmtTime(rec.recorded_at)+'）</span>'+(rec.local?'（未送信）':'')+rk}return '<div class="progressItem '+(rec?'done':isNext?'next':'')+'">'+(rec?'✅':isNext?'👉':'⬜')+' '+esc(c.name)+recHtml+(c.cutoff_minutes!=null?' <span class="muted">制限 '+esc(cutoffLabel(runRace,c))+'</span>':'')+distHtml+'</div>'}).join('')||'<p class="muted">チェックポイントが未設定です。主催者に確認してください。</p>');
+ runnerRenderLastResult();renderPending();renderSosState();runnerRenderRemain()}
+function runnerRenderLastResult(){const el=$('runner-last-result');if(!el)return;
+ let latest=null,latestCp=null;
+ runCps.forEach(c=>{const rec=runRecords.find(r=>r.checkpoint_id===c.id);if(rec){latest=rec;latestCp=c}});
+ if(!latest||!latestCp){el.innerHTML='';return}
+ const latestOt=recIsOvertime(runRace,latestCp,latest);
+ const atCp=runAllRecords.filter(r=>r.checkpoint_id===latestCp.id&&!recIsOvertime(runRace,latestCp,r)).sort((a,b)=>new Date(a.recorded_at)-new Date(b.recorded_at));
+ const rankAll=atCp.findIndex(r=>r.runner_id===runRunner.id)+1;
+ let genderHtml='';
+ if(!latestOt&&(runRunner.gender==='男子'||runRunner.gender==='女子')){const sameIds=new Set(runAllRunners.filter(r=>r.gender===runRunner.gender).map(r=>r.id));const rankG=atCp.filter(r=>sameIds.has(r.runner_id)).findIndex(r=>r.runner_id===runRunner.id)+1;if(rankG>0)genderHtml='<div>男女別：'+esc(runRunner.gender)+' '+rankG+'位</div>'}
+ const starters=runAllRunners.filter(r=>r.status!=='dns').length;
+ const startDt=raceStartDt(runRace);
+ const rankHtml=latestOt?'<div style="color:#f87171;font-weight:700">関門オーバーのため順位対象外です</div>':'<div>暫定順位：総合 '+rankAll+'位</div>'+genderHtml;
+ el.innerHTML='<div class="ok" style="margin:12px 0"><div style="font-size:13px">最新の通過</div><div style="font-size:20px;font-weight:800">'+esc(latestCp.name)+'</div>'+(startDt?'<div style="font-size:26px;font-weight:800">経過 '+fmtElapsed(new Date(latest.recorded_at)-startDt)+'</div>':'')+'<div class="muted">到着時刻 '+fmtTime(latest.recorded_at)+'</div>'+rankHtml+'<div>出走者数：'+starters+'名</div></div>'}
+let passBusy=false;
+async function runnerPass(){if(passBusy)return;passBusy=true;const _pb0=document.querySelector('#runner-main-btn button');if(_pb0){_pb0.disabled=true;_pb0.style.background='#b45309';_pb0.innerHTML='⏳ 記録中…<small>そのままお待ちください</small>'}try{if(navigator.vibrate)try{navigator.vibrate(50)}catch(e){}const cp=nextCheckpoint();if(!cp)return;if(runRecords.some(r=>r.checkpoint_id===cp.id))return msg($('runner-msg'),'このポイントは記録済みです');
+ if(runnerRaceEnded())return msg($('runner-msg'),'レースは終了しています');const startDtP=raceStartDt(runRace);if(startDtP&&new Date()<startDtP)return msg($('runner-msg'),'スタート前です。スタート時刻までは記録できません');
+ const cutoffDtP=cpDeadlineDt(runRace,cp);const isOt=cutoffDtP&&new Date()>cutoffDtP;
+ let geo=null,warn='';try{geo=await getGeo(5000)}catch(e){warn='（位置情報は取得できませんでしたが、時刻は記録しました）'}if(geo){runnerGeo=geo;runnerGeoFailed=false}
+ let dist=geo?haversine(geo.lat,geo.lng,cp.lat,cp.lng):null;
+ if(geo&&dist!=null&&dist>150){try{const g2=await getGeo(8000);if(g2){const d2=haversine(g2.lat,g2.lng,cp.lat,cp.lng);if(d2!=null&&d2<dist){geo=g2;dist=d2;runnerGeo=g2}}}catch(e){}}
+ const pressedAt=new Date().toISOString();
+ const payload={race_id:runRace.id,runner_id:runRunner.id,checkpoint_id:cp.id,checkpoint_name:cp.name,lat:geo?geo.lat:null,lng:geo?geo.lng:null,accuracy:geo?geo.accuracy:null,distance_m:dist,is_goal:!!cp.is_goal,pressed_at:pressedAt};
+ let data=null,error=null;try{const res=await sb.from('tp_records').insert(payload).select().single();data=res.data;error=res.error}catch(e){error=e||new Error('network error')}
+ if(error){const item={kind:'record',local_id:'loc-'+Date.now(),race_id:payload.race_id,runner_id:payload.runner_id,checkpoint_id:payload.checkpoint_id,checkpoint_name:payload.checkpoint_name,lat:payload.lat,lng:payload.lng,accuracy:payload.accuracy,distance_m:payload.distance_m,is_goal:payload.is_goal,pressed_at:payload.pressed_at};const q=loadQueue();q.push(item);saveQueue(q);
+  if(cp.is_goal)runRunner.status='finished';
+  alertFail();
+  mergeLocalQueue();saveSnapshot();runnerRender();showCancelButton({id:item.local_id,recorded_at:pressedAt},cp);
+  msg($('runner-msg'),'⚠ 送信できませんでした：'+cp.name+' の記録はまだ主催者に届いていません。未送信としてこの端末に保存しました（'+fmtTime(pressedAt)+'）。通過時刻はこの保存時刻で記録されます。電波の良い場所で上の「今すぐ再送する」を押してください（電波が戻れば自動でも送信されます）'+warn+(dist!=null&&dist>150?'\n⚠ チェックポイントから '+dist+'m 離れています':''));
+  return}
+ if(cp.is_goal){await sb.from('tp_runners').update({status:'finished'}).eq('id',runRunner.id);runRunner.status='finished'}
+ await runnerReload();showCancelButton(data,cp);flushQueue();
+ const sdOk=raceStartDt(runRace);const elOk=sdOk?fmtElapsed(new Date(data.recorded_at)-sdOk):'';let rkOk='';if(isOt){rkOk='\n⏰ 関門オーバーのため順位対象外です'}else{const atOk=runAllRecords.filter(r=>r.checkpoint_id===cp.id&&!recIsOvertime(runRace,cp,r)).sort((a,b)=>new Date(a.recorded_at)-new Date(b.recorded_at));const ixOk=atOk.findIndex(r=>r.runner_id===runRunner.id);if(ixOk>=0)rkOk='\n暫定 '+(ixOk+1)+'位'}
+ msg($('runner-msg'),'✅ '+cp.name+' を記録しました'+(elOk?' 経過 '+elOk:'')+'（到着 '+fmtTime(data.recorded_at)+'）'+rkOk+warn+(dist!=null&&dist>150?'\n⚠ チェックポイントから '+dist+'m 離れています':''),true);
+ }finally{passBusy=false}}
+function showCancelButton(rec,cp){const el=$('runner-cancel');if(!el)return;const remain=Math.max(0,60-Math.floor((Date.now()-new Date(rec.created_at||rec.recorded_at))/1000));if(remain<=0)return;
+ el.innerHTML='<button class="bigBtn secondary" onclick="runnerCancel(\''+rec.id+'\','+(cp.is_goal?'true':'false')+')">↩ 取り消し（あと'+remain+'秒）</button>';
+ if(cancelTimer)clearTimeout(cancelTimer);cancelTimer=setTimeout(()=>{const e=$('runner-cancel');if(e)e.innerHTML='';cancelTimer=null},remain*1000)}
+async function runnerCancel(recId,wasGoal){if(cancelTimer)clearTimeout(cancelTimer);cancelTimer=null;
+ if(String(recId).indexOf('loc-')===0){saveQueue(loadQueue().filter(x=>x.local_id!==recId));const prec=runRecords.find(r=>r.id===recId);runRecords=runRecords.filter(r=>r.id!==recId);if(prec)runAllRecords=runAllRecords.filter(r=>!(r.local&&r.runner_id===runRunner.id&&r.checkpoint_id===prec.checkpoint_id));if(wasGoal)runRunner.status='entered';msg($('runner-msg'),'未送信の記録を取り消しました',true);saveSnapshot();runnerRender();return}
+ const {error}=await sb.from('tp_records').update({cancelled_at:new Date().toISOString()}).eq('id',recId);if(error)return msg($('runner-msg'),'取り消しエラー: '+error.message);
+ if(wasGoal){await sb.from('tp_runners').update({status:'entered'}).eq('id',runRunner.id);runRunner.status='entered'}
+ msg($('runner-msg'),'記録を取り消しました',true);await runnerReload()}
+let mySosId=null,sosHoldInt=null,sosHoldT0=0,sosSending=false;
+const SOS_EXTRA_MIN=180;
+function sosWindowState(){if(!runRace)return 'open';const now=new Date();const s=raceStartDt(runRace);if(runRace.finished_at)return 'finished';if(s&&now<s)return 'before';const goal=runCps.length?runCps[runCps.length-1]:null;const dl=goal?cpDeadlineDt(runRace,goal):null;if(dl&&now>new Date(dl.getTime()+SOS_EXTRA_MIN*60000))return 'closed';return 'open'}
+function fmtStartLabel(){const s=runRace?raceStartDt(runRace):null;return s?((s.getMonth()+1)+'月'+s.getDate()+'日 '+String(s.getHours()).padStart(2,'0')+':'+String(s.getMinutes()).padStart(2,'0')):''}
+function renderSosState(){const b=$('runner-sos-btn'),l=$('runner-sos-label');if(!b||!l)return;const st=sosWindowState();
+ if(st==='open'){b.style.opacity='';if(!sosHoldInt)l.textContent=mySosId?'SOS送信済みです':'緊急時のみ：5秒長押しで送信'}
+ else{b.style.opacity='.45';if(!sosHoldInt){if(st==='before')l.textContent='スタート（'+fmtStartLabel()+'）から利用できます';else if(st==='finished')l.textContent='レースは終了しました';else l.textContent='SOSの受付時間は終了しました'}}}
+function sosHoldReset(){if(sosHoldInt){clearInterval(sosHoldInt);sosHoldInt=null}const b=$('runner-sos-btn');if(b)b.style.filter='';renderSosState()}
+function sosHoldStart(e){if(e)e.preventDefault();if(sosSending)return;if(mySosId){msg($('runner-msg'),'既にSOS送信済みです。再送信する場合は、先に「SOSを取り消す」を押してください');return}const wst=sosWindowState();if(wst!=='open'){if(wst==='before')msg($('runner-msg'),'SOSはスタート時刻（'+fmtStartLabel()+'）から利用できます');else if(wst==='finished')msg($('runner-msg'),'レースは終了しています。緊急時は下の「リタイヤ申請（電話）」から主催者へ電話してください');else msg($('runner-msg'),'SOSの受付時間は終了しました。緊急時は下の「リタイヤ申請（電話）」から主催者へ電話してください');return}if(sosHoldInt)return;sosHoldT0=Date.now();const l=$('runner-sos-label'),b=$('runner-sos-btn');
+ sosHoldInt=setInterval(()=>{const el=Date.now()-sosHoldT0;const remain=Math.max(0,5-Math.floor(el/1000));if(l)l.textContent='そのまま押し続けてください… あと'+remain+'秒';if(b)b.style.filter='brightness('+(1+0.25*Math.sin(el/180))+')';
+  if(el>=5000){sosHoldReset();runnerSendSos()}},100)}
+function sosHoldEnd(){if(sosSending)return;sosHoldReset()}
+async function runnerSendSos(){if(sosSending)return;if(sosWindowState()!=='open'){msg($('runner-msg'),'SOSの受付時間外です。緊急時は下の「リタイヤ申請（電話）」から主催者へ電話してください');return}sosSending=true;let geo=null;try{geo=await getGeo(10000)}catch(e){}
+ let data=null,error=null;try{const res=await sb.from('tp_sos').insert({race_id:runRace.id,runner_id:runRunner.id,bib:runRunner.bib,runner_name:runRunner.name,lat:geo?geo.lat:null,lng:geo?geo.lng:null}).select().single();data=res.data;error=res.error}catch(e){error=e||new Error('network error')}
+ sosSending=false;
+ if(error){const item={kind:'sos',local_id:'loc-sos-'+Date.now(),race_id:runRace.id,runner_id:runRunner.id,bib:runRunner.bib,runner_name:runRunner.name,lat:geo?geo.lat:null,lng:geo?geo.lng:null,pressed_at:new Date().toISOString()};const q=loadQueue();q.push(item);saveQueue(q);mySosId=item.local_id;renderSosCancel();renderPending();alertFail();
+  return msg($('runner-msg'),'⚠ SOSは送信できていません（未送信）。この端末に保存しました。電波の良い場所で上の「今すぐ再送する」を押してください（電波が戻れば自動でも送信されます）。今すぐ助けが必要な場合は、下の「リタイヤ申請（電話）」から主催者へ電話してください')}
+ mySosId=data.id;renderSosCancel();
+ msg($('runner-msg'),'🆘 SOSを送信しました。主催者の画面に表示され、メールでも通知されます。その場で待機してください',true)}
+function applySosVisual(on){const sec=$('view-runner');const bn=$('runner-sos-banner');if(on){if(sec){sec.style.background='#5f1414';sec.style.minHeight='100vh'}try{document.body.style.background='#5f1414';document.documentElement.style.background='#5f1414'}catch(e){}if(bn)bn.innerHTML='<div style="background:#dc2626;color:#fff;text-align:center;padding:14px 10px;margin:8px 0;border-radius:10px"><div style="font-size:22px;font-weight:800">🆘 SOS要請中</div><div style="font-size:14px">主催者に送信済みです。その場で待機してください</div></div>'}else{if(sec){sec.style.background='';sec.style.minHeight=''}try{document.body.style.background='';document.documentElement.style.background=''}catch(e){}if(bn)bn.innerHTML=''}}
+function renderSosCancel(){const c=$('runner-sos-cancel');if(!c)return;c.innerHTML=mySosId?'<button class="bigBtn secondary" onclick="runnerCancelSos()">↩ SOSを取り消す<small>誤って送信した場合は押してください</small></button>':'';applySosVisual(!!mySosId);renderSosState()}
+async function runnerCancelSos(){if(!mySosId)return;if(String(mySosId).indexOf('loc-')===0){saveQueue(loadQueue().filter(x=>x.local_id!==mySosId));mySosId=null;renderSosCancel();renderPending();msg($('runner-msg'),'未送信のSOSを取り消しました',true);return}
+ const {error}=await sb.from('tp_sos').delete().eq('id',mySosId);if(error)return msg($('runner-msg'),'取り消しエラー: '+error.message);mySosId=null;renderSosCancel();msg($('runner-msg'),'SOSを取り消しました',true)}
+async function runnerCheckSos(){if(!runRace||!runRunner)return;const pendingSos=loadQueue().find(x=>x.kind==='sos'&&x.runner_id===runRunner.id);if(pendingSos){mySosId=pendingSos.local_id;renderSosCancel();return}
+ const {data}=await sb.from('tp_sos').select('id').eq('race_id',runRace.id).eq('runner_id',runRunner.id).order('sent_at',{ascending:false}).limit(1);mySosId=(data&&data.length)?data[0].id:null;renderSosCancel()}
+function runnerRetireTap(e){if(runnerRaceEnded()){if(e)e.preventDefault();msg($('runner-msg'),'レースは終了しています');return false}const a=$('runner-retire-link');const href=a?a.getAttribute('href'):null;if(!href||href==='#'){if(e)e.preventDefault();msg($('runner-msg'),'緊急電話番号が登録されていません。主催者に直接連絡してください');return false}return true}
+function setupRetireLink(){const a=$('runner-retire-link');if(!a)return;a.href=(runRace&&runRace.emergency_phone)?('tel:'+runRace.emergency_phone):'#'}
+buildTimeSelects();
+tryRestoreRunner();
+(function(){const b=$('runner-sos-btn');if(!b)return;b.addEventListener('pointerdown',sosHoldStart);b.addEventListener('pointerup',sosHoldEnd);b.addEventListener('pointerleave',sosHoldEnd);b.addEventListener('pointercancel',sosHoldEnd);b.addEventListener('contextmenu',e=>e.preventDefault())})();
+async function runnerShowLocation(){if(runnerRaceEnded())return msg($('runner-msg'),'レースは終了しています');let geo;try{geo=await getGeo(10000)}catch(e){return msg($('runner-msg'),'位置情報を取得できませんでした。スマホの位置情報設定を確認してください')}runnerGeo=geo;runnerGeoFailed=false;runnerRenderRemain();
+ $('runner-map-wrap').classList.remove('hidden');if(runnerMap){runnerMap.remove();runnerMap=null}
+ runnerMap=L.map('runner-map');L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'地理院タイル © 国土地理院'}).addTo(runnerMap);
+ const pts=parseGpxPoints(runRace.gpx_text);if(pts.length)L.polyline(pts,{color:'#2563eb',weight:5}).addTo(runnerMap);
+ runCps.forEach(c=>{if(c.lat!=null)L.marker([c.lat,c.lng]).addTo(runnerMap).bindPopup(esc(c.name))});
+ L.marker([geo.lat,geo.lng],{icon:L.divIcon({className:'',html:'<div style="font-size:32px;line-height:32px;text-align:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))">📍</div>',iconSize:[32,32],iconAnchor:[16,30]})}).addTo(runnerMap);
+ runnerMap.setView([geo.lat,geo.lng],15);setTimeout(()=>{if(runnerMap)runnerMap.invalidateSize()},200);
+ msg($('runner-msg'),'現在地を表示しました（精度 約'+Math.round(geo.accuracy||0)+'m）',true)}
+</script>
+</body>
+</html>
